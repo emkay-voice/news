@@ -1,0 +1,31 @@
+name: An idea for an article
+description: Something Emkay Out Loud should write about. A few words are enough.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What is it about, and why would somebody like to read it? Any language is fine, and so are loose notes.
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: What should be in it
+      description: Points, stories, sentences you would like to keep, or things it must not say. Leave it empty if you don't know yet.
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: A repo, a skill, a post or a picture it builds on.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind
+      options:
+        - Not sure
+        - A long one (Thinking out loud)
+        - A shorter story
+    validations:
+      required: true

@@ -1,6 +1,10 @@
 # What we would like to write about
 
-A list to pick from, not a plan. Add to it freely. Before one is written, check what is out and what is still being tried.
+A list to pick from, not a plan. Before one is written, check what is out and what is still being tried.
+
+**New ideas are issues:** [write one here](https://github.com/emkay-voice/news/issues/new?template=idea.yml), or see
+[those we have](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea). Notes can be added as comments, and the
+issue is closed when the article is printed. The list below is what we started with.
 
 ## Thinking out loud – the long ones
 
