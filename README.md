@@ -28,8 +28,10 @@ One switch at the top opens the same depth in every story.
 ## What is here now
 
 [`draft/`](https://github.com/emkay-voice/news/tree/main/draft) is the draft of the front page. `python draft/build.py` writes `draft/index.html`; open it in a browser (needs `pip install markdown`).
-[`articles/`](https://github.com/emkay-voice/news/tree/main/articles) holds the long articles, and
-[docs/ideas.md](https://github.com/emkay-voice/news/blob/main/docs/ideas.md) what we would like to write about.
+[`articles/`](https://github.com/emkay-voice/news/tree/main/articles) holds the long articles. What we would like to
+write about is in the [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea).
+
+Have an idea yourself? [Write it here](https://github.com/emkay-voice/news/issues/new?template=idea.yml). A few words are enough.
 
 ## Questions and ideas
 

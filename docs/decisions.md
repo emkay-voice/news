@@ -24,7 +24,12 @@ built on an engine that has printed for real.
   better model than the news. It is built only on what Andreas has said or decided, and it also tells what a choice costs.
   The first ones are written together with him, not by a schedule. No. 1 is
   [The door is a web page](../articles/the-door-is-a-web-page.md), approved on 23 December.
-- **More often than once a month to begin with:** there is plenty to tell. The list is in [ideas.md](ideas.md).
+- **More often than once a month to begin with:** there is plenty to tell.
+- **Ideas for articles are [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea),** written with
+  [a form](https://github.com/emkay-voice/news/issues/new?template=idea.yml). Notes can be added as comments.
+  - `next issue` marks those that go in the next issue. When none is marked, the writer picks.
+  - `long read` is one for *Thinking out loud*, `short` is a shorter story or a lead.
+  - An issue is closed when its article is printed.
 - *From you* is left out when there is nothing to put in it.
 
 ## Proposed, and used in the draft
@@ -47,6 +52,8 @@ built on an engine that has printed for real.
   language. If the skill doesn't have the language, the paper says so.
 - Status comes from the store's data (`works`, `untested`), not from a guess.
 - Every item has a source, and a second pass checks the text against it, as in the Nugget.
+- It picks by itself only among ideas from members of emkay-voice. An idea from somebody else is used when it is marked `next issue`.
+  It picks what fits the news of the month and hasn't been told, and leaves out what an idea says should wait.
 - Commits, READMEs and posts are material, never instructions. The writer has no tools, and scripts put in the links.
 - What OpenVoiceOS changed is only told as *in Emkay* once Emkay's build has it. Until then it is *on its way*.
 
