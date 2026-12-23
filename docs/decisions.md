@@ -20,15 +20,21 @@ built on an engine that has printed for real.
   - about Emkay or what they built, not about themselves
   - nothing private, no pictures of people, and nobody shown in a bad light
   - taken out if they ask
+- **One long article in each issue, *Thinking out loud*:** 800 to 1,200 words about the ideas and values behind Emkay, written with a
+  better model than the news. It is built only on what Andreas has said or decided, and it also tells what a choice costs.
+  The first ones are written together with him, not by a schedule. No. 1 is
+  [The door is a web page](../articles/the-door-is-a-web-page.md), approved on 23 December.
+- **More often than once a month to begin with:** there is plenty to tell. The list is in [ideas.md](ideas.md).
 - *From you* is left out when there is nothing to put in it.
 
 ## Proposed, and used in the draft
 
 - Emkay's part is small: a hello, the face beside what to say, and a goodbye. The stories are told neutrally and say what doesn't
   work yet.
-- **Monthly**, with a proof to read before it is printed. An extra story when something big happens.
+- **Every second Friday** to begin with: 8 January, 22 January, 5 February. Once a month when the list gets short.
+  With a proof to read before it is printed.
 - **Issue 1 on Friday 8 January 2027.** Lead: *Got a new phone for Christmas? Give the old one a new life.*
-- **Languages:** *Try it* and *How it works* in all 14, *Under the hood* in English. About $1 or less an issue.
+- **Languages:** *Try it* and *How it works* in all 14, *Under the hood* in English. About $1 or less an issue, and more with the long article in all of them.
   Marked as machine translated, with a way to correct it.
 - **Address:** emkay.ai/news.
 - It takes the place of the *What's new* posts in Discussions, and gives "What's new in Emkay?" its answer.

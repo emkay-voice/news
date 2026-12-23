@@ -4,6 +4,7 @@ It shows the look and the texts. The real paper is to be built from Markdown, wi
 faces.json is Emkay's expressions, taken out of emkay-voice/design's faces/emkay-expressions.svg.
 """
 import json
+import markdown
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -51,6 +52,9 @@ story('wide brick','<img src="img/brick.jpg" alt="A drawing of an Emkay built fr
 ]
 shelf=[('chess','Chess','play chess'),('pixman','Pixman','play Pixman'),('dance-teacher','Dance Teacher','teach me to dance'),('code-breaker','Code Breaker','play Code Breaker'),('star-patrol','Star Patrol','play Star Patrol'),('tooth-teacher','Tooth Teacher','let’s brush our teeth'),('ai-teacher','AI Teacher','teach me about artificial intelligence')]
 O='https://github.com/OpenVoiceOS/'
+M=open(HERE.parent / 'articles/the-door-is-a-web-page.md').read().split('\n',4)
+essay=markdown.markdown(M[4],extensions=['smarty'])
+first,_,rest=essay.partition('<h2>')
 page=f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Emkay Out Loud</title>
 <meta name="claude:search" content="Draft front page of Emkay Out Loud, a monthly magazine about the Emkay voice assistant. Emkay hosts it, and every story opens in three depths: try it, how it works, under the hood. Black, white and blue with colourful skill icons.">
@@ -120,6 +124,13 @@ details{{border-top:1px solid var(--line)}}summary{{cursor:pointer;padding:13px 
 </style>
 <section class="band" id="new" style="padding-top:0"><div class="in"><h2>New this month</h2><div class="grid">{''.join(stories)}</div></div></section>
 
+<style>
+.think{{background:#f4efe8;color:#17130f}}.think .in{{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:clamp(24px,5vw,80px);align-items:start}}.think h2{{font-size:clamp(32px,4.4vw,50px)}}.think .side p{{font-size:19px;margin-top:16px;color:#574c40}}.think .side .kind{{font:600 16px Lexend,sans-serif;color:#0b69a8;margin:0 0 14px}}
+.essay{{font-size:19px;line-height:1.62;max-width:36em}}.essay h2{{font-size:27px;margin:40px 0 12px}}.essay a{{color:#0b5a91}}.essay ol{{margin:18px 0}}.essay ol li{{display:list-item;padding:5px 0}}.essay ol{{list-style:decimal;padding-left:1.4em}}.essay ol li::before{{content:none}}
+.think details{{border:0}}.think summary{{display:inline-flex;background:#17130f;color:#fff;border-radius:30px;padding:0 24px;min-height:48px;align-items:center;font-size:16px;margin-top:10px}}.think summary::after{{content:none}}.think details[open] summary{{display:none}}.think details>div{{font-size:19px;color:inherit}}
+@media(max-width:760px){{.think .in{{grid-template-columns:minmax(0,1fr)}}.essay,.think details>div{{font-size:18px}}}}
+</style>
+<section class="band think" id="think"><div class="in"><div class="side"><p class="kind">Thinking out loud</p><h2>The door is a web page</h2><p>Why Emkay starts in a browser, and why it doesn’t end there.</p></div><div class="essay">{first}<details><summary>Read it all, 4 minutes</summary><div><h2>{rest}</div></details></div></div></section>
 <style>
 .ovos{{background:#22a7f0;color:#04121c}}.ovos .in{{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:clamp(24px,5vw,72px)}}.ovos a{{color:#04121c}}.ovos li{{padding:16px 0;border-top:2px solid #04121c33}}.ovos ul{{list-style:none;margin:0;padding:0}}.ovos h3{{font-size:21px;margin-bottom:6px}}.ovos li p{{margin:0}}
 @media(max-width:760px){{.ovos .in{{grid-template-columns:minmax(0,1fr)}}}}
