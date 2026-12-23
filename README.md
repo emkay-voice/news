@@ -1,0 +1,39 @@
+# <img src='https://raw.githubusercontent.com/emkay-voice/news/main/icon.png' card_color='#05070A' width='50' height='50' style='vertical-align:bottom'/> Emkay Out Loud
+
+**The news about [Emkay](https://emkay.ai)**, hosted by Emkay itself: what your voice assistant learned this month, and what to say to try it.
+
+> **In the making.** Nothing is printed yet, and there is no site. The first issue is planned for 8 January 2027.
+> What we have decided, and what is left to do, is in [docs/decisions.md](https://github.com/emkay-voice/news/blob/main/docs/decisions.md).
+
+## One story, three depths
+
+| | |
+|---|---|
+| **Try it** | for everyone: what you can do now that you couldn't before, and what to say |
+| **How it works** | for the curious: the idea, what stays on the device, what you can change, and what doesn't work yet |
+| **Under the hood** | for the technical: repos, versions, bus messages and links |
+
+One switch at the top opens the same depth in every story.
+
+## What is in it
+
+- **The lead story**
+- **New this month** – with a picture, and a sentence to say
+- **From OpenVoiceOS, and into Emkay** – only what you notice in Emkay. The rest is in [OVOS Klondike Nugget](https://emkay.ai/nugget/), our sister paper
+- **Fresh in the store** – new in the [Emkay Store](https://store.emkay.ai/)
+- **From you** – what others have written about Emkay
+- **Fixed** and **Coming up**
+
+## What is here now
+
+[`draft/`](https://github.com/emkay-voice/news/tree/main/draft) is the draft of the front page. `python draft/build.py` writes `draft/index.html`; open it in a browser.
+
+## Questions and ideas
+
+Ask or share an idea in [Ideas](https://github.com/orgs/emkay-voice/discussions/categories/ideas) in Emkay's discussions – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/news/issues).
+
+## License
+
+Apache-2.0. Made by [emkay-voice](https://github.com/emkay-voice), maintained by Andreas Lorensen.
+
+LEGO® is a trademark of the LEGO Group, which has nothing to do with this paper.
