@@ -2,9 +2,11 @@
 
 *Why Emkay starts in a browser, and why it doesn't end there.*
 
-Say you have read about an open voice assistant, and you would like to try one. This is how it often goes. You find out which small computer to buy, and then which microphone works with it. You download an image and write it to a memory card. You log in from another computer and paste a line from a website that you don't quite understand. Some evenings later, it says hello.
+Every now and then I got the urge to play with OpenVoiceOS. And every time, it stopped again.
 
-Many of us came in that way, and some of us even enjoyed it. But it is a lot to ask of somebody who only wants to find out whether they like it.
+Sometimes it was the hardware. Other times it had been so long since the last try that I nearly had to start over. The urge lasted an evening, and getting started took longer than that.
+
+I don't think I am the only one. So Emkay began with a question: what if there was nothing to get past first?
 
 With Emkay you open a web page. You wait a few minutes the first time, tap the screen, and say “Hey Emkay”. If it isn't for you, close the page. You have bought nothing, installed nothing and given nobody your name.
 
