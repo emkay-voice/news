@@ -1,0 +1,102 @@
+name: Write an issue
+
+# By hand, until the trial issues are good. The first job reads what is new and lets Claude write; it can change
+# nothing here. The second one puts the draft in _drafts/, where it can be read as a proof.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "trial-1, trial-2 ... to try the writer, or issue-2 for a real one"
+        default: trial-1
+      since:
+        description: "News from this day on, such as 2026-12-01 (empty: since the last issue)"
+        default: ""
+      model:
+        description: "Who writes"
+        type: choice
+        options: [claude-sonnet-5-6, claude-opus-5-6]
+
+permissions: {}
+
+concurrency:
+  group: write
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: read
+      id-token: write   # signs in to Claude without a stored key: only this repo, only main
+    outputs:
+      start: ${{ steps.write.outputs.start }}
+      done: ${{ steps.write.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/collect.py --since "$SINCE" > material.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SINCE: ${{ inputs.since }}
+      - id: write
+        run: |
+          python scripts/writer.py material.json out --name "$NAME"
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -e "out/_drafts/$NAME.md" ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; fi
+          echo "start=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ inputs.name }}
+          CLAUDE_MODEL: ${{ inputs.model }}
+          # names, not secrets: the rule only lets this repo's main branch in
+          CLAUDE_RULE: ${{ vars.CLAUDE_RULE }}
+          CLAUDE_ORGANIZATION: fb108dfe-b893-4d2f-ad16-ee482e5ea7b9
+          CLAUDE_ACCOUNT: svac_01LJXS72Xaj4EFG9MVqw51gx
+          CLAUDE_WORKSPACE: wrkspc_01KAZQvEA2MzCwzFLA3QnTbF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+
+  place:
+    needs: write
+    if: needs.write.outputs.done == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NAME: ${{ inputs.name }}
+      START: ${{ needs.write.outputs.start }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: /tmp/out
+      - run: |
+          [[ "$NAME" =~ ^(issue|trial)-[0-9]+$ ]]
+          # someone corrected the draft in the meantime: leave theirs alone
+          git diff --quiet "$START" HEAD -- "_drafts/$NAME.md"
+          mkdir -p _drafts static/img
+          cp "/tmp/out/_drafts/$NAME.md" "_drafts/$NAME.md"
+          find /tmp/out/static/img -name '*.png' -exec cp {} static/img/ \; 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "_drafts/$NAME.md" static/img
+          git commit -qm "Draft of $NAME"
+          git push -q
+          gh workflow run deploy.yml --ref main
+          case "$NAME" in issue-*) gh workflow run proof.yml --ref main;; esac
+          echo "Read it in a few minutes: https://emkay.ai/news/proof-$NAME.html" >> "$GITHUB_STEP_SUMMARY"
