@@ -43,6 +43,13 @@ built on an engine that has printed for real.
   it is in, and in others the skill says so and offers English.
 - If it can't all be ready by 8 January, the date moves. The translation isn't skipped.
 
+## After the first trial, 30 December
+
+- **The page is laid out so one can see what there is,** more like the Nugget: a numbered list of the contents, then one story after another. There is no switch for depth. *How it works*
+  and *Under the hood* can be folded out, and it must be plain that this is what happens: an arrow, the word *Unfold*, and how long it takes to read. A link that leads away has ↗.
+- ***Under the hood* is for everyone,** not only for programmers: one part in each short paragraph, and every technical word explained (`data/words.md`).
+- The language and the style of the trial are good.
+
 ## Proposed, and used in the draft
 
 - Emkay's part is small: a hello, the face beside what to say, and a goodbye. The stories are told neutrally and say what doesn't
