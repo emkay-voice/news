@@ -107,7 +107,7 @@ def gather(story, m, look=get):
     for n, r in enumerate(story["repos"]):
         text = readme(r["repo"], look)
         r["readme"] = text
-        parts.append(f"{r['name']} – {r['repo']} {r['version']} – {r['state']}\n{r['about']}\n\nREADME:\n{text[:9000 if n == 0 else 3000]}\n\nCHANGES:\n"
+        parts.append(f"{r['name']} – {r['repo']} {r['version']}{'' if 'own test' in r['state'] else ' – ' + r['state']}\n{r['about']}\n\nREADME:\n{text[:9000 if n == 0 else 3000]}\n\nCHANGES:\n"
                      + "\n\n".join(c["message"][:700] for c in r["changes"][:8]) + "".join(f"\n\nPOST: {p['title']}\n{p['text'][:4000]}" for p in r["posts"][:1 if n else 2]))
     parts += [f"POST: {p['title']}\n{p['text']}" for p in story.get("posts", []) if not any(p in r["posts"] for r in story["repos"])]
     say = list(dict.fromkeys(s for n, r in enumerate(story["repos"]) for s in sayings(r, r["readme"])[:20 if n == 0 else 6]))
@@ -185,6 +185,12 @@ def block(s, front=False):
             + f"#### Under the hood\n\n{s['hood']}\n\n{links}".replace("\n\n\n\n", "\n\n"))
 
 
+def teaser(text):
+    """The first two sentences, for the cover. A question is not left hanging at the end."""
+    first = re.split(r"(?<=[.?!])\s+", " ".join(text.split()))
+    return " ".join(first[:3] if len(first) > 2 and first[1].endswith("?") else first[:2])
+
+
 def small(m, plan, ask, report):
     """The repairs in plain words, a quote from somebody else, and Emkay's hello."""
     names = {"emkay-voice/emkay-home": "Emkay Home", "emkay-voice/emkay-bootable": "the image for a Raspberry Pi and the Mark II"}
@@ -207,11 +213,11 @@ def small(m, plan, ask, report):
 
 
 def draft(m, name, ask=claude, look=get, root=ROOT):
-    """(the draft as text, the skills whose icons it shows, report)."""
+    """(the draft as text, {skill: its icon} for those it shows, report)."""
     report, plan = [], pick(m, ask)
     stories = [t for n, s in enumerate(plan["stories"]) if (t := tell(gather(s, m, look), n == 0, ask, report))]
     if not stories:
-        return "", [], ["Nothing was left after the check.", *report]
+        return "", {}, ["Nothing was left after the check.", *report]
     fixed, quote = small(m, plan, ask, report)
     lead, rest = stories[0], stories[1:]
     hello = ask("Emkay says hello on the front page, in its own voice, as “I”. One or two sentences, at most 28 words, starting with “Hi, I’m Emkay.” and naming two things from "
@@ -226,7 +232,7 @@ def draft(m, name, ask=claude, look=get, root=ROOT):
         head["article"] = essay
     if plan["shelf"]:
         head["shelf"] = [{"skill": r["repo"].split("/")[1], "name": r["name"], "say": r["examples"][0]} for r in plan["shelf"]]
-    parts = [" ".join(re.split(r"(?<=[.?!])\s+", " ".join(lead["try"].split()))[:2]), f"## {lead['headline']}\n" + block(lead, True)]
+    parts = [teaser(lead["try"]), f"## {lead['headline']}\n" + block(lead, True)]
     if rest:
         parts.append("## New this month\n\n" + "\n\n".join(block(s) for s in rest))
     if plan["ovos"]:
@@ -235,8 +241,8 @@ def draft(m, name, ask=claude, look=get, root=ROOT):
         parts.append(f"## From you\n\n> {quote[1]}\n>\n> – [{quote[0]['who']}, in Discussions]({quote[0]['url']})")
     if fixed:
         parts.append("## Fixed\n\n" + "\n".join(fixed))
-    icons = [head["icon"], *(s["repos"][0]["repo"].split("/")[1] for s in rest), *(r["repo"].split("/")[1] for r in plan["shelf"])]
-    return "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", list(dict.fromkeys(icons)), report
+    icons = {r["repo"].split("/")[1]: r.get("icon", "") for r in [lead["repos"][0], *(s["repos"][0] for s in rest), *plan["shelf"]]}
+    return "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", icons, report
 
 
 def main(argv=None):
@@ -253,10 +259,10 @@ def main(argv=None):
     (out / "static/img").mkdir(parents=True, exist_ok=True)
     if text:
         (out / "_drafts" / f"{given.name}.md").write_text(text)
-        for icon in icons:
+        for icon, url in icons.items():
             if not (ROOT / f"static/img/{icon}.png").exists():
                 try:
-                    (out / f"static/img/{icon}.png").write_bytes(urllib.request.urlopen(f"{RAW}{icon}/main/icon.png", timeout=60).read())
+                    (out / f"static/img/{icon}.png").write_bytes(urllib.request.urlopen(url if url.startswith(RAW) and url.endswith(".png") else f"{RAW}{icon}/main/icon.png", timeout=60).read())
                 except OSError as why:
                     report.append(f"- No icon for {icon}: {why}")
     said = [f"{given.name} is written by {MODEL}." if text else "No draft this time.", "", *report, "",

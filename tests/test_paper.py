@@ -59,7 +59,7 @@ def test_a_draft_has_its_parts_and_can_be_built(tmp_path):
     assert text.count("### Light your lamp\n") == 1         # one is on the front page, the broken one is left out
     assert "say: Light the lamp" in text and "tag: Smart home · alpha" in text and "color: #112233" in text
     assert "/emkay/commit/fff0000" in text and "> My lamp works and I love it" in text and not report
-    assert icons == ["ovos-skill-lamp1", "ovos-skill-lamp2", "ovos-skill-lamp3"]
+    assert list(icons) == ["ovos-skill-lamp1", "ovos-skill-lamp2", "ovos-skill-lamp3"]
     for name in ("_drafts", "_posts"):
         (tmp_path / name).mkdir()
     shutil.copy(ROOT / "site.yaml", tmp_path)
@@ -122,3 +122,8 @@ def test_an_issue_can_be_read_aloud(tmp_path):
     for s in issue["stories"]:
         assert s["title"] and s["try"] and (not s["picture"] or (tmp_path / "site/img" / s["picture"].split("/")[-1]).exists())
     assert json.loads((tmp_path / "site/issues.json").read_text()) == {"issues": []}      # a proof is in no list
+
+
+def test_the_cover_does_not_end_with_a_question():
+    assert writer.teaser("You learn. Stuck? Ask for a hint. More.") == "You learn. Stuck? Ask for a hint."
+    assert writer.teaser("Say a move. Emkay moves. More.") == "Say a move. Emkay moves."
