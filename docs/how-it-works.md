@@ -7,7 +7,8 @@
    are never Claude's own words: it only chooses among those it is given.
 3. The draft lands in `_drafts/` and can be read as a **proof**, `proof-issue-2.html`. Nothing links to it.
 4. A human reads and corrects it, and puts the label `publish now` on its issue. **`scripts/print_draft.py`** makes it a post.
-5. **`scripts/build.py`** builds the site.
+5. **`scripts/build.py`** builds the site. **`scripts/spoken.py`** puts each issue beside it as data, for a skill that reads it aloud: `issues.json` lists
+   them, and each has its stories in plain words with their pictures.
 
 *Thinking out loud* is not written this way. Those articles are in `articles/`, written together with Andreas, and the writer puts in the first one that hasn't been printed.
 

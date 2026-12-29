@@ -1,5 +1,6 @@
 """The paper and its writer, with a made-up Claude and a made-up GitHub."""
 import base64
+import json
 import re
 import shutil
 import sys
@@ -109,3 +110,15 @@ def test_only_an_issue_can_be_printed(tmp_path):
         print_draft.print_draft("trial-1", tmp_path)
     post = print_draft.print_draft("issue-1", tmp_path, "2027-01-08")
     assert post.name == "2027-01-08-issue-1.md" and "date: 2027-01-08" in post.read_text() and not list((tmp_path / "_drafts").iterdir())
+
+
+def test_an_issue_can_be_read_aloud(tmp_path):
+    build.build(out=tmp_path / "site")
+    issue = json.loads((tmp_path / "site/proof-issue-1.json").read_text())
+    said = [x for s in issue["stories"] for part in ("try", "how", "hood") for x in s[part]]
+    assert issue["stories"][0]["section"] == "lead" and issue["stories"][0]["how"] and "Thinking out loud" in {s["section"] for s in issue["stories"]}
+    assert not [x for x in said if re.search(r"https?:|\]\(|\*\*|<\w|See the", x)]
+    assert "JoergZ2, in Discussions" in said        # who said it is said too
+    for s in issue["stories"]:
+        assert s["title"] and s["try"] and (not s["picture"] or (tmp_path / "site/img" / s["picture"].split("/")[-1]).exists())
+    assert json.loads((tmp_path / "site/issues.json").read_text()) == {"issues": []}      # a proof is in no list

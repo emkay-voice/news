@@ -91,13 +91,18 @@ def story(text):
             f'<p class="tag">{escape(found.get("tag", ""))}</p><h3>{inline(head)}</h3>{html(first)}{say(found)}{deep(more)}</div></article>')
 
 
+def article(name):
+    """(title, what it is about, text) of a long article."""
+    title, about, body = (ROOT / "articles" / f"{re.sub(r'[^a-z0-9-]', '', name)}.md").read_text().split("\n\n", 2)
+    return title.lstrip("# "), about.strip("*"), body
+
+
 def essay(name):
-    path = ROOT / "articles" / f"{re.sub(r'[^a-z0-9-]', '', name)}.md"
-    title, about, body = path.read_text().split("\n\n", 2)
+    title, about, body = article(name)
     first, _, rest = html(body).partition("<h2>")
     minutes = max(1, round(len(body.split()) / 220))
-    return (f'<section class="band think" id="think"><div class="in"><div class="side"><p class="kind">Thinking out loud</p><h2>{inline(title.lstrip("# "))}</h2>'
-            f'<p>{inline(about.strip("*"))}</p></div><div class="essay">{first}<details><summary>Read it all, {minutes} minutes</summary><div><h2>{rest}</div></details></div></div></section>')
+    return (f'<section class="band think" id="think"><div class="in"><div class="side"><p class="kind">Thinking out loud</p><h2>{inline(title)}</h2>'
+            f'<p>{inline(about)}</p></div><div class="essay">{first}<details><summary>Read it all, {minutes} minutes</summary><div><h2>{rest}</div></details></div></div></section>')
 
 
 def shelf(post):
@@ -142,7 +147,7 @@ def content(post):
             last.append(f"<div><h2>{inline(name)}</h2>{html(body)}</div>")
     out += [tail.get("ovos", ""), shelf(post), tail.get("you", "")]
     if last:
-        out.append(f'<section class="band quiet"><div class="in two">{"".join(last)}</div></section>')
+        out.append(f'<section class="band quiet" id="more"><div class="in two">{"".join(last)}</div></section>')
     return "".join(out)
 
 
@@ -175,7 +180,11 @@ def build(root=ROOT, out=None):
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(ROOT / "static", out)
     shutil.copy(ROOT / "icon.png", out)
-    paper = lambda p, path, proof="": (out / path).write_text(page(site, p["title"], content(p), p.get("excerpt", ""), path, proof))
+
+    def paper(p, path, proof=""):
+        (out / path).write_text(page(site, p["title"], content(p), p.get("excerpt", ""), path, proof))
+        (out / path.replace(".html", ".json")).write_text(json.dumps(spoken.spoken(p, site, path), ensure_ascii=False, indent=1))
+
     for p in every:
         paper(p, f"{p['slug']}.html")
     for path in sorted((root / "_drafts").glob("*.md")):
@@ -189,8 +198,11 @@ def build(root=ROOT, out=None):
     rows = "".join(f'<li><a href="{p["slug"]}.html">{escape(p["title"])}</a> – {p["day"].day} {p["day"]:%B %Y}</li>' for p in every) or "<li>None yet</li>"
     (out / "archive.html").write_text(page(site, "Earlier issues", f'<section class="band"><div class="in"><h1>Earlier issues</h1><ul>{rows}</ul></div></section>', path="archive.html"))
     (out / "feed.xml").write_text(feed(site, every))
+    (out / "issues.json").write_text(json.dumps({"issues": [spoken.summary(p, site, f"{p['slug']}.html") for p in every]}, ensure_ascii=False, indent=1))
     return every
 
+
+import spoken  # noqa: E402 - it uses the functions above
 
 if __name__ == "__main__":
     build()
