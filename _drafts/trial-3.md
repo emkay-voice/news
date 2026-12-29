@@ -72,6 +72,8 @@ Other games for your own table, such as Kalaha and Yatzy, are skills of their ow
 
 ### Ask what is on tonight, then watch or listen
 tag: TV and radio · alpha
+screen: screen-tv.png
+alt: Emkay on a phone: tonight on British television, with The Graduate as worth watching, and BBC One, BBC Two, ITV1 and Channel 4 below
 icon: ovos-skill-tv
 color: #1565C0
 say: what is on TV tonight?
@@ -140,6 +142,8 @@ The shared library also looks after children. If a child tells something serious
 tag: Smart home · alpha
 screen: screen-home-buttons.png
 alt: Emkay on a phone: buttons for the living room, with a blind that is open and a ceiling lamp at 70 percent, and what the sensors say
+view: home.png
+view_alt: The same buttons on a wide screen, beside Emkay’s face: who is home, how much the car is charged, a lamp that has been on for four hours, and an open front door
 icon: ovos-skill-home-panel
 color: #000000
 say: Show the home buttons
@@ -206,6 +210,8 @@ And if you wonder how a sentence was understood, `ovos-xray` follows each one, s
 
 ### Build your own skill and blame the dog
 tag: Play · alpha
+view: view-blocks.png
+view_alt: Emkay Blocks: coloured blocks that count the days until Christmas Eve, and an Emkay beside them, ready to be started
 icon: blocks
 color: #05070a
 
