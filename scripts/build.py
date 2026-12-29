@@ -26,7 +26,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FACES = json.loads((ROOT / "data/faces.json").read_text())
 HOW, HOOD = "How it works", "Under the hood"
-KEYS = "tag|icon|color|picture|alt|wide|say|face"
+KEYS = "tag|icon|color|picture|screen|view|alt|view_alt|wide|say|face"
 
 
 def load(path):
@@ -101,14 +101,21 @@ def story(number, title, body, before="", post=None):
     found, body = meta(body)
     first, more = layers(body)
     first = re.sub(r"^\*\*\*$", "", first, flags=re.M)
-    if found.get("picture"):
+    if found.get("screen"):         # a screenshot of Emkay on a phone, upright
+        pic = f'<img class="screen" src="{image(found["screen"])}" alt="{escape(found.get("alt", ""))}" width="390" height="844" loading="lazy">'
+    elif found.get("picture"):
         pic = f'<img class="big" src="{image(found["picture"])}" alt="{escape(found.get("alt", ""))}" loading="lazy">'
-    elif found.get("icon"):
+    elif found.get("icon") and not found.get("view"):
         pic = f'<img src="{icon(found["icon"])}" alt="" width="192" height="192" loading="lazy">'
     else:
         pic = ""
-    return (f'<article id="s{number}" class="{"" if pic else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
-            f'<h2>{inline(title)}</h2><div class="try">{html(first)}</div>{say(found)}{deep(more)}<p class="up"><a href="#contents">↑ What is in this issue</a></p></div></article>')
+    # the icon stands by the headline when a picture has taken its place: it is what one looks for in the store
+    small = f'<img class="mark" src="{icon(found["icon"])}" alt="" width="64" height="64">' if found.get("icon") and (found.get("screen") or found.get("picture") or found.get("view")) else ""
+    view = f'<img class="view" src="{image(found["view"])}" alt="{escape(found.get("view_alt", ""))}" loading="lazy">' if found.get("view") else ""
+    name = str(found.get("icon", ""))
+    shop = f'<a href="https://store.emkay.ai/?skill={name}">Find it in the store</a> · ' if re.fullmatch(r"ovos-skill-[a-z0-9-]+", name) else ""
+    return (f'<article id="s{number}" class="{"" if pic else "broad" if view else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
+            f'<div class="head">{small}<h2>{inline(title)}</h2></div><div class="try">{html(first)}</div>{say(found)}{view}{deep(more)}<p class="up">{shop}<a href="#contents">↑ What is in this issue</a></p></div></article>')
 
 
 def article(name):

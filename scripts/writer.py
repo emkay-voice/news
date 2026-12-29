@@ -32,7 +32,9 @@ after a house. Readers are families, curious people and programmers, and many do
 
 Every story has three layers, each for its own reader, and each adds something new:
 - try: for everyone. What you can do now, and why it is nice. No technical words, no package names, no versions.
-- how: for the curious. How it works in plain words, what you need, and what it can't do yet. End with a paragraph that starts with
+- how: how it works for the person who uses it, and it gets as much room as hood. Follow somebody through it: what happens when they say it, what they see and hear, what they can
+  say next, and what happens when something goes wrong or they change their mind. Tell what people use it for, with one or two small moments from a home or a school day. Then what
+  you need to have it. No names of parts and no technical words; those are for hood. One thing in each short paragraph. End with a paragraph that starts with
   **Good to know:** when the source tells of a limit: alpha, not tried, machine translated, not reviewed, needs Emkay Home.
 - hood: also for everyone, for those who like to know what is inside. Tell which parts there are and what each does, one part in each short paragraph, in the order things happen when
   somebody uses it. Explain a technical word the first time, in the same sentence, with the help of the source "words". Names of parts in `code style`, exactly as in the source, and
@@ -117,7 +119,7 @@ def gather(story, m, look=get):
 def write(story, front, ask):
     return ask(f"Write one story{' for the front page' if front else ''}, only from the source. The angle: {story['angle']}\n\n"
                "headline: at most nine words, about the reader and not about the package.\nkind: one to three words, such as Smart home, Learning, Play, Music, Home and school.\n"
-               "try: 30 to 60 words. how: 70 to 150 words in two or three paragraphs. hood: 120 to 220 words in four to seven short paragraphs with an empty line between.\n"
+               "try: 30 to 60 words. how and hood: 140 to 220 words each, about equally long, in four to six short paragraphs with an empty line between.\n"
                "say: what to say to try it, copied exactly from this list, and empty only when the list is. Choose one that somebody in any country can use, and that does what try tells about:\n"
                + "\n".join(f"- {s}" for s in story["say"]) + f"\nmood: Emkay's face beside it, one of {', '.join(MOODS)}.\n\n" + source("words", WORDS) + "\n\n" + source(story["key"], story["source"]),
                shape(headline=TEXT, kind=TEXT, **{"try": TEXT}, how=TEXT, hood=TEXT, say=TEXT, mood=TEXT), STYLE)
