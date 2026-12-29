@@ -66,7 +66,7 @@ def test_a_draft_has_its_parts_and_can_be_built(tmp_path):
     (tmp_path / "_drafts/trial-1.md").write_text(text)
     build.build(tmp_path, tmp_path / "site")
     page = (tmp_path / "site/proof-trial-1.html").read_text()
-    assert "noindex" in page and "Trial" in page and page.count('class="hood"') == 2 and "“Light the lamp”" in page
+    assert "noindex" in page and "Trial" in page and page.count('class="fold hood"') == 2 and page.count('href="#s2"') == 1 and "“Light the lamp”" in page
     assert "trial" not in (tmp_path / "site/index.html").read_text() + (tmp_path / "site/feed.xml").read_text()
 
 

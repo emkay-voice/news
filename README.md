@@ -11,9 +11,9 @@
 |---|---|
 | **Try it** | for everyone: what you can do now that you couldn't before, and what to say |
 | **How it works** | for the curious: the idea, what stays on the device, what you can change, and what doesn't work yet |
-| **Under the hood** | for the technical: repos, versions, bus messages and links |
+| **Under the hood** | for those who like to know what is inside: which parts there are, what each does, and links to them |
 
-One switch at the top opens the same depth in every story.
+The first stands open. The other two are folded away under it.
 
 ## What is in it
 

@@ -1,0 +1,25 @@
+What the words mean. The writer may use this in Under the hood, beside what the story's own sources say.
+
+- OpenVoiceOS (OVOS): the open source voice assistant Emkay is built on. People run it on small computers at home. Emkay runs it in a web page.
+- Skill: a small program that can do one kind of thing, such as telling the weather. A skill hears a sentence it knows, does something and answers.
+- Plugin: a part that can be swapped for another of the same kind, such as the voice, the ear or a source of radio stations.
+- Message bus: how the parts talk to each other. Every part can put a message on it, and every part can hear it, like a noticeboard in a shared kitchen. So a part does not have to know who else is there, and a new one can join in.
+- Bus message: one note on that noticeboard. It has a name, such as `speak`, and some data with it.
+- ovos-core: the part that takes the sentence and finds the skill that should answer.
+- Intent: what somebody means with a sentence. Many sentences can be the same intent: "stop", "be quiet" and "that's enough".
+- Pipeline: the row of steps that try to understand a sentence, one after another, until one of them is sure enough.
+- Common query: when nobody has a fixed sentence for a question, all skills that may know the answer are asked, and the best answer wins.
+- Fallback: a skill that is asked when nobody else understood.
+- Wake word: the word that makes the assistant listen, such as "Hey Emkay". The part that listens for it does nothing else.
+- Audio transformer: a plugin that gets the sound before anybody tries to understand it, and may measure it or change it.
+- PHAL plugin: a plugin for what is around the assistant, such as a device, a home, a calendar or a network. It runs beside the skills and talks to them over the message bus.
+- OCP: OpenVoiceOS' media player. It finds and plays music, radio and films, and knows pause, stop and next.
+- MediaProvider: a plugin that knows where some music, radio or films are, and tells OCP.
+- GUI: what is shown on the screen. A skill says what to show, and the screen decides how it looks.
+- Pyodide: Python, the language OpenVoiceOS is written in, made to run inside a web browser.
+- Locale files: the files with a skill's sentences in each language.
+- Settings file: the file where the choices are kept, usually `mycroft.conf` for the assistant and `settings.json` for a skill.
+- Emkay Home: the part that looks after a house. It runs on a computer at home, and the Emkays in the house can borrow what it knows, such as lights, lists, music and speakers.
+- Peers: how Emkays and an Emkay Home find each other and lend each other things.
+- My Emkay: keeps a person's own things the same on all their Emkays.
+- PyPI: the public library where Python programs, skills and plugins too, are fetched from.

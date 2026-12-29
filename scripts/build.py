@@ -7,7 +7,7 @@ An issue is Markdown with front matter:
   shelf: [{skill, name, say}] for Fresh in the store
 The text before the first ## is the lead. The first ## tells it in full. In "New this month" each ### is a story, with lines
 right under the headline (tag, icon and color or picture and alt, wide, say, face) and then its text. "#### How it works" and
-"#### Under the hood" are the two deeper layers. In the lead, *** puts what follows in the second column.
+"#### Under the hood" are the two deeper layers, folded until somebody opens them. The page begins with a list of what is in it.
 A file in _drafts/ is a proof: built as proof-<name>.html, which nothing links to and search engines are asked to leave out.
 """
 import json
@@ -71,24 +71,38 @@ def layers(text):
     return parts[0].strip(), dict(zip(parts[1::2], (p.strip() for p in parts[2::2])))
 
 
+def minutes(text):
+    n = max(1, round(len(text.split()) / 200))
+    return f"{n} minute{'' if n == 1 else 's'}"
+
+
+def fold(name, text, css=""):
+    """A part that opens where it stands. It says so, and how long it takes to read."""
+    return (f'<details class="fold {css}"><summary><b>{name}</b><span><i class="shut">Unfold</i><i class="open">Fold up</i> · {minutes(text)}</span></summary>'
+            f'<div>{html(text)}</div></details>')
+
+
 def deep(more):
-    return "".join(f'<details class="{css}"><summary>{name}</summary><div>{html(more[name])}</div></details>' for name, css in ((HOW, "how"), (HOOD, "hood")) if more.get(name))
+    return "".join(fold(name, more[name], css) for name, css in ((HOW, "how"), (HOOD, "hood")) if more.get(name))
 
 
 def say(found):
     return f'<p class="say">{face(found.get("face", "speaking"))}<span>“{escape(found["say"])}”</span></p>' if found.get("say") else ""
 
 
-def story(text):
-    head, _, body = text.partition("\n")
+def story(number, title, body, before="", post=None):
+    """One story: its number, a picture, what one can do, and the two deeper layers under it."""
     found, body = meta(body)
     first, more = layers(body)
+    first = re.sub(r"^\*\*\*$", "", first, flags=re.M)
     if found.get("picture"):
-        pic = f'<img src="{image(found["picture"])}" alt="{escape(found.get("alt", ""))}" loading="lazy">'
+        pic = f'<img class="big" src="{image(found["picture"])}" alt="{escape(found.get("alt", ""))}" loading="lazy">'
+    elif found.get("icon"):
+        pic = f'<img src="{image(found["icon"] + ".png")}" alt="" width="192" height="192" loading="lazy">'
     else:
-        pic = f'<img class="ic" src="{image(found.get("icon", "") + ".png")}" alt="" width="192" height="192" loading="lazy">'
-    return (f'<article class="{"wide" if found.get("wide") else ""}"><div class="pic" style="background:{paint(found.get("color"))}">{pic}</div><div class="txt">'
-            f'<p class="tag">{escape(found.get("tag", ""))}</p><h3>{inline(head)}</h3>{html(first)}{say(found)}{deep(more)}</div></article>')
+        pic = ""
+    return (f'<article id="s{number}" class="{"" if pic else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
+            f'<h2>{inline(title)}</h2><div class="try">{html(first)}</div>{say(found)}{deep(more)}<p class="up"><a href="#contents">↑ What is in this issue</a></p></div></article>')
 
 
 def article(name):
@@ -99,10 +113,9 @@ def article(name):
 
 def essay(name):
     title, about, body = article(name)
-    first, _, rest = html(body).partition("<h2>")
-    minutes = max(1, round(len(body.split()) / 220))
+    first, mark, rest = body.partition("\n## ")
     return (f'<section class="band think" id="think"><div class="in"><div class="side"><p class="kind">Thinking out loud</p><h2>{inline(title)}</h2>'
-            f'<p>{inline(about)}</p></div><div class="essay">{first}<details><summary>Read it all, {minutes} minutes</summary><div><h2>{rest}</div></details></div></div></section>')
+            f'<p>{inline(about)}</p></div><div class="essay">{html(first)}{fold("The rest of the article", mark + rest) if mark else ""}</div></div></section>')
 
 
 def shelf(post):
@@ -118,24 +131,18 @@ def content(post):
     picture = (f'<div class="photo" style="background-image:url({image(post["photo"])})">' if post.get("photo") else
                f'<div class="photo plain" style="background-color:{paint(post.get("color"))}"><img src="{image(str(post.get("icon")) + ".png")}" alt="" width="192" height="192">')
     small = " · ".join(str(x) for x in (post.get("number"), post.get("month"), "What your voice assistant learned") if x)
-    out = [f'<header class="top"><div class="words"><div class="name">{face("happy", "live")}<div>Emkay Out Loud<small>{escape(small)}</small></div></div>'
-           f'<div class="lead"><h1>{inline(post["title"])}</h1>{html(top)}<a class="btn" href="{escape(button[-1])}">{escape(button[0])}</a><a href="#lead">Read how</a></div></div>'
-           f'{picture}<p class="hello">{escape(post.get("hello", ""))}</p></div></header>',
-           '<nav class="depth" aria-label="How deep"><div class="in"><span id="d">How deep do you want to go?</span><div class="seg" role="group" aria-labelledby="d">'
-           + "".join(f'<button type="button" id="d{n}" aria-pressed="{"true" if n == 1 else "false"}">{t}</button>' for n, t in enumerate(("Try it", HOW, HOOD), 1)) + "</div></div></nav>"]
-    last, tail = [], {}
+    stories, listed, last, tail, more = [], [], [], {}, []
     for n, part in enumerate(parts):
         head, _, body = part.partition("\n")
         name = head.strip()
         if n == 0 and name != "New this month":
-            found, body = meta(body)
-            first, more = layers(body)
-            left, _, right = first.partition("\n***\n")
-            out.append(f'<section class="band" id="lead"><div class="in old"><div><h2>{inline(name)}</h2>{html(left)}{say(found)}</div><div>{html(right)}{deep(more)}</div></div></section>')
+            stories.append(story(1, name, body))
+            listed.append((1, post["title"], "On the front page"))
         elif name == "New this month":
-            out.append(f'<section class="band" id="new"><div class="in"><h2>{name}</h2><div class="grid">{"".join(story(s) for s in re.split(r"^### ", body, flags=re.M)[1:])}</div></div></section>')
-            if post.get("article"):
-                out.append(essay(post["article"]))
+            for text in re.split(r"^### ", body, flags=re.M)[1:]:
+                title, _, inside = text.partition("\n")
+                listed.append((len(stories) + 1, title, meta(inside)[0].get("tag", "")))
+                stories.append(story(len(stories) + 1, title, inside))
         elif name.startswith("From OpenVoiceOS"):
             items = "".join(f"<li><h3>{inline(i.partition(chr(10))[0])}</h3>{html(i.partition(chr(10))[2])}</li>" for i in re.split(r"^### ", body, flags=re.M)[1:])
             tail["ovos"] = (f'<section class="band ovos" id="ovos"><div class="in"><div><h2>{name}</h2><p>Emkay is built on OpenVoiceOS. When something gets better there, it gets better here too. These are '
@@ -144,11 +151,20 @@ def content(post):
             tail["you"] = (f'<section class="band you" id="you"><div class="in"><div><h2>{name}</h2>{html(body)}</div><div><p>Where does your Emkay live? '
                            '<a href="https://github.com/orgs/emkay-voice/discussions/68">Show us</a>, and it may end up here.</p></div></div></section>')
         else:
-            last.append(f"<div><h2>{inline(name)}</h2>{html(body)}</div>")
-    out += [tail.get("ovos", ""), shelf(post), tail.get("you", "")]
-    if last:
-        out.append(f'<section class="band quiet" id="more"><div class="in two">{"".join(last)}</div></section>')
-    return "".join(out)
+            last.append((name, f"<div><h2>{inline(name)}</h2>{html(body)}</div>"))
+    if post.get("article"):
+        more.append(("think", f"Thinking out loud: {article(post['article'])[0]}"))
+    more += [("ovos", "From OpenVoiceOS, and into Emkay")] * ("ovos" in tail) + [("store", "Fresh in the store")] * bool(post.get("shelf")) + [("you", "From you")] * ("you" in tail)
+    more += [("more", " and ".join(name for name, _ in last))] * bool(last)
+    contents = (f'<nav class="band" id="contents" aria-labelledby="c"><div class="in"><h2 id="c">What is in this issue</h2><ol>'
+                + "".join(f'<li><a href="#s{n}"><b>{n}</b><span>{inline(title)}<small>{escape(tag)}</small></span></a></li>' for n, title, tag in listed) + "</ol><p>And after the stories: "
+                + ", ".join(f'<a href="#{to}">{escape(name)}</a>' for to, name in more) + '.</p><p class="key">Every story starts with what you can do. How it works and what is under the hood are folded away below it. '
+                'They open on this page. A link with ↗ takes you somewhere else.</p><button type="button" id="all" hidden>Unfold everything</button></div></nav>')
+    return (f'<header class="top"><div class="words"><div class="name">{face("happy", "live")}<div>Emkay Out Loud<small>{escape(small)}</small></div></div>'
+            f'<div class="lead"><h1>{inline(post["title"])}</h1>{html(top)}<a class="btn" href="{escape(button[-1])}">{escape(button[0])}</a><a href="#s1">Read the story</a></div></div>'
+            f'{picture}<p class="hello">{escape(post.get("hello", ""))}</p></div></header>{contents}<section class="stories">{"".join(stories)}</section>'
+            + (essay(post["article"]) if post.get("article") else "") + tail.get("ovos", "") + shelf(post) + tail.get("you", "")
+            + (f'<section class="band quiet" id="more"><div class="in two">{"".join(d for _, d in last)}</div></section>' if last else ""))
 
 
 def page(site, title, body, about="", path="", proof=""):

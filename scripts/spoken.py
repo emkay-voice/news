@@ -17,6 +17,11 @@ def words(text):
     return [line.removeprefix("– ") for line in lines if line and " · " not in line]      # a line of links has dots between them
 
 
+def beginning(cover, first):
+    """The words on the cover and the story's own, without saying the same twice."""
+    return first if " ".join(first).startswith(" ".join(cover)) else cover + first
+
+
 def spoken(post, site, path):
     top, *parts = re.split(r"^## ", post["body"], flags=re.M)
     out, page = [], site["url"] + path
@@ -27,7 +32,7 @@ def spoken(post, site, path):
         picture = found.get("picture") or (f"{found['icon']}.png" if found.get("icon") else picture)
         out.append({"id": len(out) + 1, "section": section, "title": " ".join(words(title)), "tag": found.get("tag", tag), "say": found.get("say", ""),
                     "picture": site["url"] + build.image(picture) if picture else "", "about_picture": found.get("alt", about), "color": build.paint(found.get("color") or color),
-                    "url": f"{page}#{anchor}", "try": words(before) + words(re.sub(r"\[See [^\]]*\]\([^)]*\)", "", first)),
+                    "url": f"{page}#{anchor}", "try": beginning(words(before), words(re.sub(r"\[See [^\]]*\]\([^)]*\)", "", first))),
                     "how": words(more.get(build.HOW, "")), "hood": words(more.get(build.HOOD, ""))})
 
     front = post.get("photo") or (f"{post['icon']}.png" if post.get("icon") else "")
@@ -36,11 +41,11 @@ def spoken(post, site, path):
         head = head.strip()
         items = re.split(r"^### ", body, flags=re.M)[1:]
         if n == 0 and not items:
-            add("lead", post["title"], body, "lead", front, "", post.get("color"), before=top)
+            add("lead", post["title"], body, "s1", front, "", post.get("color"), before=top)
         elif items:
             for item in items:
                 name, _, text = item.partition("\n")
-                add(head, name, text, "new" if head == "New this month" else "ovos")
+                add(head, name, text, f"s{len(out) + 1}" if head == "New this month" else "ovos")
         else:
             add(head, head, body, "you" if head == "From you" else "more")
     if post.get("article"):
