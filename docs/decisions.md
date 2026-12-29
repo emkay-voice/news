@@ -8,7 +8,7 @@ built on an engine that has printed for real.
 - **Name:** Emkay Out Loud.
 - **For three kinds of readers in one story,** not three sections: *Try it*, *How it works*, *Under the hood*.
 - **Emkay is the host.**
-- **The look** is the draft in `draft/`: Emkay's style, and yet apart from the site and the manuals.
+- **The look** was approved on 23 December: Emkay's style, and yet apart from the site and the manuals. It is in `static/style.css` and `scripts/build.py`.
 - **Pictures and icons come from our own repos and skills.** No people and no names from a real home in the screenshots.
 - **OpenVoiceOS** has a section, only with what has an effect in Emkay. **The Emkay Store** has one with what is new there.
 - **The teachers are in issue 1:** others give an answer, a teacher explains. **Home buttons** gets a large picture, and
@@ -31,6 +31,11 @@ built on an engine that has printed for real.
   - `long read` is one for *Thinking out loud*, `short` is a shorter story or a lead.
   - An issue is closed when its article is printed.
 - *From you* is left out when there is nothing to put in it.
+
+## Decided on 29 December
+
+- **The engine is built first, and trial issues are written with it,** so we see how it behaves and what to refine before issue 1. A trial is called `trial-1`,
+  `trial-2` and so on. It can be read as a proof, and is never printed.
 
 ## Proposed, and used in the draft
 
@@ -59,17 +64,13 @@ built on an engine that has printed for real.
 
 ## To do
 
-1. See how the Nugget's issue 2 went, and mend what it shows.
-2. Take over the Nugget's engine: `_posts`, `_drafts`, proofs, labels, RSS. Share it, or copy it? The papers should not drift apart.
-3. Turn `draft/build.py` into templates, and the stories into Markdown with three layers.
-4. The collector: releases and merged pull requests in emkay-voice since the last issue, the store's data, what OpenVoiceOS
-   changed and Emkay's build has, and posts and issues by others than us and the bots.
-5. The writer with three layers, and the sentences from the locale files.
-6. The languages: translation, a language menu, and falling back to English.
-7. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
-8. The forms: write an article, suggest a story, something is wrong.
-9. Signing in to Claude from this repo: a rule of its own beside the Nugget's in the Console. The workflow files are put in by hand.
-10. Pages at emkay.ai/news, and an icon in emkay-voice/design.
-11. Check every fact in the draft again before 8 January. They are from 23 December.
+1. The workflow files, put in by hand: write, proof and deploy. Signing in to Claude: a rule for this repository in the Console, and its id in the repository variable `CLAUDE_RULE`.
+2. Trial issues: one for all of December, one for a shorter time, and the same one with another model. Read them, and refine `STYLE` and the tasks in `scripts/writer.py`.
+3. Run it by itself every second Friday, once the trials are good.
+4. The languages: translation, a language menu, and falling back to English. What to say comes from each skill's own texts.
+5. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
+6. The forms: write an article, suggest a story, something is wrong.
+7. A picture instead of the icon for the front page story, when the writer has chosen it.
+8. Check every fact in `_drafts/issue-1.md` again before it is printed.
 
 Would be nice: a *Try it now* button that opens an Emkay already set up for the story (a profile), and Emkay reading the issue aloud.
