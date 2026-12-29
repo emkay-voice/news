@@ -2,7 +2,7 @@
 
 **The news about [Emkay](https://emkay.ai)**, hosted by Emkay itself: what your voice assistant learned this month, and what to say to try it.
 
-> **In the making.** Nothing is printed yet, and there is no site. The first issue is planned for 8 January 2027.
+> **In the making.** Nothing is printed yet; the writer is being tried out. The first issue is planned for 8 January 2027.
 > What we have decided, and what is left to do, is in [docs/decisions.md](https://github.com/emkay-voice/news/blob/main/docs/decisions.md).
 
 ## One story, three depths
@@ -25,10 +25,11 @@ One switch at the top opens the same depth in every story.
 - **From you** – what others have written about Emkay
 - **Fixed** and **Coming up**
 
-## What is here now
+## How it is made
 
-[`draft/`](https://github.com/emkay-voice/news/tree/main/draft) is the draft of the front page. `python draft/build.py` writes `draft/index.html`; open it in a browser (needs `pip install markdown`).
-[`articles/`](https://github.com/emkay-voice/news/tree/main/articles) holds the long articles. What we would like to
+An AI writes most of it from code and data, a second reading checks it against the sources, and a human reads it before it is printed:
+[how it works, and how to try it yourself](https://github.com/emkay-voice/news/blob/main/docs/how-it-works.md).
+[`articles/`](https://github.com/emkay-voice/news/tree/main/articles) holds the long articles, which are not written that way. What we would like to
 write about is in the [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea).
 
 Have an idea yourself? [Write it here](https://github.com/emkay-voice/news/issues/new?template=idea.yml). A few words are enough.

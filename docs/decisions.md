@@ -8,7 +8,7 @@ built on an engine that has printed for real.
 - **Name:** Emkay Out Loud.
 - **For three kinds of readers in one story,** not three sections: *Try it*, *How it works*, *Under the hood*.
 - **Emkay is the host.**
-- **The look** is the draft in `draft/`: Emkay's style, and yet apart from the site and the manuals.
+- **The look** was approved on 23 December: Emkay's style, and yet apart from the site and the manuals. It is in `static/style.css` and `scripts/build.py`.
 - **Pictures and icons come from our own repos and skills.** No people and no names from a real home in the screenshots.
 - **OpenVoiceOS** has a section, only with what has an effect in Emkay. **The Emkay Store** has one with what is new there.
 - **The teachers are in issue 1:** others give an answer, a teacher explains. **Home buttons** gets a large picture, and
@@ -32,6 +32,17 @@ built on an engine that has printed for real.
   - An issue is closed when its article is printed.
 - *From you* is left out when there is nothing to put in it.
 
+## Decided on 29 December
+
+- **The engine is built first, and trial issues are written with it,** so we see how it behaves and what to refine before issue 1. A trial is called `trial-1`,
+  `trial-2` and so on. It can be read as a proof, and is never printed.
+- **It is translated before issue 1 is printed,** to all 14 languages: *Try it* and *How it works*. *Under the hood* stays in English. The order is: written in English, read and
+  corrected, translated, a look at the Danish one, and then everything is printed at once. It says that it is machine translated, with a way to correct it. What to say is taken
+  from each skill's own texts, and left out where the skill doesn't have the language.
+- **A skill that reads it aloud** and shows the pictures comes after the translation, and before issue 1. It can be installed in every language: each issue's data says which languages
+  it is in, and in others the skill says so and offers English.
+- If it can't all be ready by 8 January, the date moves. The translation isn't skipped.
+
 ## Proposed, and used in the draft
 
 - Emkay's part is small: a hello, the face beside what to say, and a goodbye. The stories are told neutrally and say what doesn't
@@ -39,8 +50,6 @@ built on an engine that has printed for real.
 - **Every second Friday** to begin with: 8 January, 22 January, 5 February. Once a month when the list gets short.
   With a proof to read before it is printed.
 - **Issue 1 on Friday 8 January 2027.** Lead: *Got a new phone for Christmas? Give the old one a new life.*
-- **Languages:** *Try it* and *How it works* in all 14, *Under the hood* in English. About $1 or less an issue, and more with the long article in all of them.
-  Marked as machine translated, with a way to correct it.
 - **Address:** emkay.ai/news.
 - It takes the place of the *What's new* posts in Discussions, and gives "What's new in Emkay?" its answer.
 - No news on emkay.ai's front page to begin with. A link at the bottom is enough.
@@ -59,17 +68,13 @@ built on an engine that has printed for real.
 
 ## To do
 
-1. See how the Nugget's issue 2 went, and mend what it shows.
-2. Take over the Nugget's engine: `_posts`, `_drafts`, proofs, labels, RSS. Share it, or copy it? The papers should not drift apart.
-3. Turn `draft/build.py` into templates, and the stories into Markdown with three layers.
-4. The collector: releases and merged pull requests in emkay-voice since the last issue, the store's data, what OpenVoiceOS
-   changed and Emkay's build has, and posts and issues by others than us and the bots.
-5. The writer with three layers, and the sentences from the locale files.
-6. The languages: translation, a language menu, and falling back to English.
-7. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
-8. The forms: write an article, suggest a story, something is wrong.
-9. Signing in to Claude from this repo: a rule of its own beside the Nugget's in the Console. The workflow files are put in by hand.
-10. Pages at emkay.ai/news, and an icon in emkay-voice/design.
-11. Check every fact in the draft again before 8 January. They are from 23 December.
+1. The workflow files, put in by hand: write, proof and deploy. Signing in to Claude: a rule for this repository in the Console, and its id in the repository variable `CLAUDE_RULE`.
+2. Trial issues: one for all of December, one for a shorter time, and the same one with another model. Read them, and refine `STYLE` and the tasks in `scripts/writer.py`.
+3. Run it by itself every second Friday, once the trials are good.
+4. The languages: translation after the proof is read, a language menu, and the languages in the data for the skill.
+5. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
+6. The forms: write an article, suggest a story, something is wrong.
+7. A picture instead of the icon for the front page story, when the writer has chosen it.
+8. Check every fact in `_drafts/issue-1.md` again before it is printed.
 
 Would be nice: a *Try it now* button that opens an Emkay already set up for the story (a profile), and Emkay reading the issue aloud.
