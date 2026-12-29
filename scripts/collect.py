@@ -141,9 +141,9 @@ def collect(since=None, root=ROOT, ask=get, today=None, read=None):
         if not changes[repo] and not new:
             continue
         state = "comes with Emkay" if package in shipped else {"works": "tried in Emkay, works", "broken": "does not work in Emkay"}.get(
-            (tried.get(package) or {}).get("status"), "not tried in Emkay yet")
+            (tried.get(package) or {}).get("status"), "not in the store's own test")
         repos.append({"id": f"r{len(repos) + 1}", "repo": repo, "name": e["name"], "type": e.get("component_type") or "", "about": e.get("description") or "",
-                      "examples": (e.get("examples") or [])[:8], "version": e.get("pypi_version") or "", "new": new, "state": state, "told": f"github.com/{repo}" in told,
+                      "examples": (e.get("examples") or [])[:8], "version": e.get("pypi_version") or "", "icon": e.get("icon") or "", "new": new, "state": state, "told": f"github.com/{repo}" in told,
                       "changes": changes[repo][:MOST], "posts": [p for p in ours_posts if f"github.com/{repo}" in p["text"]][:2]})
     fixed = [{"id": f"f{i}", "repo": r, **c} for i, (r, c) in enumerate(((r, c) for r in sorted(APPS) for c in changes[r][:60]), 1)]
     return {"since": since, "until": today, "repos": repos, "fixed": fixed, "posts": ours_posts, "people": [{"id": f"p{i}", **t} for i, t in enumerate(theirs, 1)],

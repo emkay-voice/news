@@ -53,6 +53,12 @@ def image(name):
     return f"img/{re.sub(r'[^A-Za-z0-9._-]', '', str(name))}"
 
 
+def icon(name):
+    """A skill's icon, or Emkay's own when we have none."""
+    path = image(f"{name}.png")
+    return path if (ROOT / "static" / path).exists() else "icon.png"
+
+
 def paint(color):
     return color if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(color or "")) else "#05070a"
 
@@ -98,7 +104,7 @@ def story(number, title, body, before="", post=None):
     if found.get("picture"):
         pic = f'<img class="big" src="{image(found["picture"])}" alt="{escape(found.get("alt", ""))}" loading="lazy">'
     elif found.get("icon"):
-        pic = f'<img src="{image(found["icon"] + ".png")}" alt="" width="192" height="192" loading="lazy">'
+        pic = f'<img src="{icon(found["icon"])}" alt="" width="192" height="192" loading="lazy">'
     else:
         pic = ""
     return (f'<article id="s{number}" class="{"" if pic else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
@@ -119,7 +125,7 @@ def essay(name):
 
 
 def shelf(post):
-    items = "".join(f'<li><img src="{image(s["skill"] + ".png")}" alt="" width="192" height="192" loading="lazy"><b>{escape(s["name"])}</b><span>“{escape(s["say"])}”</span></li>'
+    items = "".join(f'<li><img src="{icon(s["skill"])}" alt="" width="192" height="192" loading="lazy"><b>{escape(s["name"])}</b><span>“{escape(s["say"])}”</span></li>'
                     for s in post.get("shelf") or [])
     return (f'<section class="band" id="store"><div class="in"><h2>Fresh in the store</h2><p class="under">Say what is under the icon once you have them, or go and look in the '
             f'<a href="https://store.emkay.ai/">Emkay Store</a>.</p><ul class="shelf" tabindex="0" aria-label="New skills">{items}</ul></div></section>') if items else ""
@@ -129,7 +135,7 @@ def content(post):
     top, *parts = re.split(r"^## ", post["body"], flags=re.M)
     button = [b.strip() for b in str(post.get("button", "Open Emkay | https://app.emkay.ai/")).split("|")]
     picture = (f'<div class="photo" style="background-image:url({image(post["photo"])})">' if post.get("photo") else
-               f'<div class="photo plain" style="background-color:{paint(post.get("color"))}"><img src="{image(str(post.get("icon")) + ".png")}" alt="" width="192" height="192">')
+               f'<div class="photo plain" style="background-color:{paint(post.get("color"))}"><img src="{icon(post.get("icon"))}" alt="" width="192" height="192">')
     small = " · ".join(str(x) for x in (post.get("number"), post.get("month"), "What your voice assistant learned") if x)
     stories, listed, last, tail, more = [], [], [], {}, []
     for n, part in enumerate(parts):
