@@ -51,6 +51,13 @@ built on an engine that has printed for real.
 - ***How it works* and *Under the hood* get equally much room.** The first is about the person who uses it: what happens, what they see, and what they use it for. The second is
   about the parts inside.
 - **Claude Opus writes the paper,** at least for the first year. An issue costs about $1.50.
+- **Pictures come first, and an icon alone is the exception:**
+  1. Beside a story stands Emkay on a phone, upright, answering what the story is about.
+  2. A wide picture stands inside the text when the story happens on a larger screen: Emkay Home and how it is set up, how Emkays join it and skills are updated, Blocks, Code, the
+     terminal, the control panel, OVOS Atlas, Klondike, the store, GitHub and the like. A story can have both.
+  3. The skill's icon always stands by the headline, as that is what one looks for in the store, with a link to it there.
+  4. A large icon alone only when there is nothing to show.
+- **Every issue has a good picture on its front page,** one we have or one the writer makes.
 - The language and the style of the trial are good.
 
 ## Proposed, and used in the draft
