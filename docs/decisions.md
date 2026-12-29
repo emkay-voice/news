@@ -36,6 +36,12 @@ built on an engine that has printed for real.
 
 - **The engine is built first, and trial issues are written with it,** so we see how it behaves and what to refine before issue 1. A trial is called `trial-1`,
   `trial-2` and so on. It can be read as a proof, and is never printed.
+- **It is translated before issue 1 is printed,** to all 14 languages: *Try it* and *How it works*. *Under the hood* stays in English. The order is: written in English, read and
+  corrected, translated, a look at the Danish one, and then everything is printed at once. It says that it is machine translated, with a way to correct it. What to say is taken
+  from each skill's own texts, and left out where the skill doesn't have the language.
+- **A skill that reads it aloud** and shows the pictures comes after the translation, and before issue 1. It can be installed in every language: each issue's data says which languages
+  it is in, and in others the skill says so and offers English.
+- If it can't all be ready by 8 January, the date moves. The translation isn't skipped.
 
 ## Proposed, and used in the draft
 
@@ -44,8 +50,6 @@ built on an engine that has printed for real.
 - **Every second Friday** to begin with: 8 January, 22 January, 5 February. Once a month when the list gets short.
   With a proof to read before it is printed.
 - **Issue 1 on Friday 8 January 2027.** Lead: *Got a new phone for Christmas? Give the old one a new life.*
-- **Languages:** *Try it* and *How it works* in all 14, *Under the hood* in English. About $1 or less an issue, and more with the long article in all of them.
-  Marked as machine translated, with a way to correct it.
 - **Address:** emkay.ai/news.
 - It takes the place of the *What's new* posts in Discussions, and gives "What's new in Emkay?" its answer.
 - No news on emkay.ai's front page to begin with. A link at the bottom is enough.
@@ -67,7 +71,7 @@ built on an engine that has printed for real.
 1. The workflow files, put in by hand: write, proof and deploy. Signing in to Claude: a rule for this repository in the Console, and its id in the repository variable `CLAUDE_RULE`.
 2. Trial issues: one for all of December, one for a shorter time, and the same one with another model. Read them, and refine `STYLE` and the tasks in `scripts/writer.py`.
 3. Run it by itself every second Friday, once the trials are good.
-4. The languages: translation, a language menu, and falling back to English. What to say comes from each skill's own texts.
+4. The languages: translation after the proof is read, a language menu, and the languages in the data for the skill.
 5. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
 6. The forms: write an article, suggest a story, something is wrong.
 7. A picture instead of the icon for the front page story, when the writer has chosen it.
