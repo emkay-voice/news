@@ -48,6 +48,9 @@ built on an engine that has printed for real.
 - **The page is laid out so one can see what there is,** more like the Nugget: a numbered list of the contents, then one story after another. There is no switch for depth. *How it works*
   and *Under the hood* can be folded out, and it must be plain that this is what happens: an arrow, the word *Unfold*, and how long it takes to read. A link that leads away has ↗.
 - ***Under the hood* is for everyone,** not only for programmers: one part in each short paragraph, and every technical word explained (`data/words.md`).
+- ***How it works* and *Under the hood* get equally much room.** The first is about the person who uses it: what happens, what they see, and what they use it for. The second is
+  about the parts inside.
+- **Claude Opus writes the paper,** at least for the first year. An issue costs about $1.50.
 - The language and the style of the trial are good.
 
 ## Proposed, and used in the draft

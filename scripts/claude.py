@@ -4,7 +4,7 @@ import os
 import urllib.error
 import urllib.request
 
-MODEL = os.environ.get("CLAUDE_MODEL") or "claude-sonnet-5-6"
+MODEL = os.environ.get("CLAUDE_MODEL") or "claude-opus-5-6"
 spent = [0, 0]      # tokens in and out
 
 TEXT = {"type": "string"}

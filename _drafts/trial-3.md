@@ -35,6 +35,8 @@ Put your own Ludo board on the table and say each move out loud. Emkay remembers
 
 ## Your Ludo board, your dice, one more player
 tag: Play
+screen: screen-ludo.png
+alt: Emkay on a phone: the Ludo board, whose turn it is, and Emkay saying: Say a colour, a piece and how far, like green 3 five forward
 icon: ovos-skill-ludo
 color: #7C2D12
 say: play Ludo
@@ -136,6 +138,8 @@ The shared library also looks after children. If a child tells something serious
 
 ### When a finger is easier than a sentence
 tag: Smart home · alpha
+screen: screen-home-buttons.png
+alt: Emkay on a phone: buttons for the living room, with a blind that is open and a ceiling lamp at 70 percent, and what the sensors say
 icon: ovos-skill-home-panel
 color: #000000
 say: Show the home buttons

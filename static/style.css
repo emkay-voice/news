@@ -53,3 +53,4 @@ article .pic img{width:192px;height:auto;border-radius:22%}article .pic img.big{
 .think .fold{background:none;border-color:#cbbfae;margin-top:20px}.think .fold[open] summary{border-color:#cbbfae}.think .fold summary span{color:#574c40}.think .fold i{color:#0b5a91}.think .fold summary::before{border-color:#0b5a91}.think .fold>div{font-size:19px}
 main a[href^="https://"]:not(.btn)::after{content:"\2009↗";font-size:.85em}
 @media(max-width:760px){#contents ol,article{grid-template-columns:minmax(0,1fr)}article .pic img{width:104px}article.bare .pic{display:none}}
+article .pic img.screen{width:100%;max-width:240px;height:auto;border-radius:26px;border:7px solid #1b222b;background:#000;box-shadow:0 0 0 1px var(--line)}@media(max-width:760px){article .pic img.screen{width:200px}}
