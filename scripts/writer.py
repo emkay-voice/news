@@ -168,7 +168,7 @@ def tell(story, front, ask, report):
     main = story["repos"][0]
     alpha = re.search(r"\balpha\b", main["readme"][:3000], re.I) or re.search(r"\da\d", main["version"])
     return {**story, **{k: seen[k].strip() for k in ("headline", "try", "how", "hood")}, "headline": " ".join(seen["headline"].split()).strip("# ").rstrip("."),
-            "tag": " ".join(made["kind"].split())[:40] + (" · alpha" if alpha else ""), "say": say, "face": made["mood"] if made["mood"] in MOODS else "speaking"}
+            "tag": " ".join(made["kind"].split())[:40] + (" · alpha" if alpha else ""), "say": say, "sayings": story["say"], "face": made["mood"] if made["mood"] in MOODS else "speaking"}
 
 
 def color(repo):
@@ -183,6 +183,7 @@ def block(s, front=False):
     top = [f"### {s['headline']}"] * (not front) + [f"tag: {s['tag']}", f"icon: {main['repo'].split('/')[1]}", f"color: {color(main)}"]
     if s["say"]:
         top += [f"say: {s['say']}", f"face: {s['face']}"]
+    top += [f"{k}: {' '.join(s[k].split())}" for k in ("screen", "alt", "view", "view_alt") if s.get(k)]
     return ("\n".join(top) + ("\n\n" if top else "") + s["try"] + "\n\n" + (f"#### How it works\n\n{s['how']}\n\n" if s["how"] else "")
             + f"#### Under the hood\n\n{s['hood']}\n\n{links}".replace("\n\n\n\n", "\n\n"))
 
@@ -214,12 +215,13 @@ def small(m, plan, ask, report):
     return fixed, (said, words) if said and words else None
 
 
-def draft(m, name, ask=claude, look=get, root=ROOT):
+def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
     """(the draft as text, {skill: its icon} for those it shows, report)."""
     report, plan = [], pick(m, ask)
     stories = [t for n, s in enumerate(plan["stories"]) if (t := tell(gather(s, m, look), n == 0, ask, report))]
     if not stories:
         return "", {}, ["Nothing was left after the check.", *report]
+    front = photograph(stories, name, ask, report) if photograph else ""
     fixed, quote = small(m, plan, ask, report)
     lead, rest = stories[0], stories[1:]
     hello = ask("Emkay says hello on the front page, in its own voice, as “I”. One or two sentences, at most 28 words, starting with “Hi, I’m Emkay.” and naming two things from "
@@ -227,6 +229,8 @@ def draft(m, name, ask=claude, look=get, root=ROOT):
     until = date.fromisoformat(m["until"])
     head = {"title": lead["headline"], "excerpt": " ".join(lead["try"].split()), "date": m["until"], "month": f"{until:%B %Y}", "news_from": m["since"], "news_until": m["until"],
             "hello": " ".join(hello.split()), "icon": lead["repos"][0]["repo"].split("/")[1], "color": color(lead["repos"][0]), "written_by": MODEL}
+    if front:
+        head["photo"] = front
     if number := re.fullmatch(r"issue-(\d+)", name):
         head["number"] = f"Issue {number[1]}"
     printed = "".join(p.read_text() for p in (root / "_posts").glob("*.md"))
@@ -256,7 +260,8 @@ def main(argv=None):
     if not re.fullmatch(r"(issue|trial)-\d+", given.name):
         raise SystemExit(f"Not a draft's name: {given.name}")
     m, out = json.loads(Path(given.material).read_text()), Path(given.out)
-    text, icons, report = draft(m, given.name)
+    from pictures import take
+    text, icons, report = draft(m, given.name, photograph=lambda stories, *more: take(stories, out / "static/img", *more))
     (out / "_drafts").mkdir(parents=True, exist_ok=True)
     (out / "static/img").mkdir(parents=True, exist_ok=True)
     if text:

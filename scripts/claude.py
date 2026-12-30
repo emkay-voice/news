@@ -46,7 +46,7 @@ def sign_in():
 
 
 def claude(task, schema, style):
-    """One question, answered as JSON of the given shape. Claude has no tools."""
+    """One question, answered as JSON of the given shape. Claude has no tools. The task is text, or a list of texts and pictures."""
     answer = post("https://api.anthropic.com/v1/messages", {
         "model": MODEL, "max_tokens": 16000, "system": style, "messages": [{"role": "user", "content": task}],
         "output_config": {"format": {"type": "json_schema", "schema": schema}}},

@@ -1,0 +1,15 @@
+# Our own pages that a wide picture may be taken of. Nothing else is opened, apart from a story's own repository on GitHub.
+blocks: {url: "https://blocks.emkay.ai/", about: "Emkay Blocks: coloured blocks that make a skill, with an Emkay beside them"}
+code: {url: "https://code.emkay.ai/", about: "Emkay Code: a skill's files and an editor, with an Emkay beside them"}
+dev: {url: "https://dev.emkay.ai/", about: "Emkay Dev's front page: ways to make something yourself"}
+store: {url: "https://store.emkay.ai/", about: "The Emkay Store's front page, with the skills' icons"}
+atlas: {url: "https://emkay.ai/atlas/", about: "OVOS Atlas: a map of OpenVoiceOS' code"}
+klondike: {url: "https://emkay.ai/klondike/", about: "OVOS Klondike Mercantile: a shop front with every OpenVoiceOS skill and plugin"}
+nugget: {url: "https://emkay.ai/nugget/", about: "OVOS Klondike Nugget: our sister paper, like an old newspaper"}
+manual: {url: "https://emkay.ai/manual/", about: "The Emkay manual's front page"}
+technical-manual: {url: "https://emkay.ai/technical-manual/", about: "The technical manual, made from the code"}
+books: {url: "https://books.emkay.ai/", about: "The free books about OpenVoiceOS and Emkay"}
+my: {url: "https://my.emkay.ai/", about: "My Emkay: where one keeps one's own things the same on all Emkays"}
+teachers: {url: "https://emkay.ai/teachers/", about: "All of Emkay's teachers"}
+profiles: {url: "https://emkay.ai/profiles/", about: "Profiles: links to an Emkay that is already set up"}
+home: {url: "https://emkay.ai/home/", about: "The page about Emkay Home on emkay.ai"}
