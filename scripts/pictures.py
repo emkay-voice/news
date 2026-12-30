@@ -63,7 +63,7 @@ class Emkay:
     """An Emkay on a phone, started with some skills."""
 
     def __init__(self, play, skills):
-        self.browser, self.said = browser(play), []
+        self.browser, self.said, self.spoke = browser(play), [], None       # spoke: the screen while it last said something
         # one pixel for one: at two, a page inside the screen comes out at half its size
         self.page = self.browser.new_context(viewport=PHONE, locale="en-GB", timezone_id="Europe/London", has_touch=True, is_mobile=True).new_page()
         setup = {"id": "out-loud", "name": "Pictures", "base": "full", "persist": "once", "skills": {"add": skills}}
@@ -90,7 +90,7 @@ class Emkay:
         if not field.is_visible():
             self.keyboard(True)
             self.page.wait_for_timeout(600)
-        field.fill(words, timeout=5000)
+        field.fill(re.sub(r"^hey emkay[,!]? *", "", words, flags=re.I), timeout=5000)        # the wake word is for the ear; written, it is only in the way
         field.press("Enter")
         self.page.wait_for_timeout(500)
         if field.is_visible():
@@ -99,10 +99,12 @@ class Emkay:
 
     def listen(self, seconds):
         """Waits, and keeps what Emkay says meanwhile, as its words are only on the screen while it speaks. Stops at a question, so that it can be answered in time."""
-        end, asked = time.time() + seconds, False
+        end, asked, self.spoke = time.time() + seconds, False, None
         while time.time() < end:
             self.page.wait_for_timeout(500)
             now = " ".join(self.page.evaluate("[...document.querySelectorAll('.bubble .line')].filter(e => e.offsetParent).map(e => e.textContent).join(' ')").split())
+            if now and (not self.spoke or len(now) > len(self.said[-1])):
+                self.spoke = shot(self.page)
             if now and self.said and now.startswith(self.said[-1]):
                 self.said[-1] = now
             elif now and not (self.said and self.said[-1].startswith(now)):
@@ -131,16 +133,16 @@ def direct(story, emkay, ask, report=None, wish=""):
           f"The story tells the reader to say “{story['say']}”. Begin with exactly that: the picture must be what comes of it. Only when it shows nothing on the screen may it be something else the "
           "story tells about." if story.get("say") else "Show the first thing the story tells about.")
     for step in range(STEPS):
-        now = shot(emkay.page)
+        now, spoke = shot(emkay.page), emkay.spoke
         got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\n{aim}\n\nThings one can say: {'; '.join(story['sayings'][:12]) or 'see the story'}\n\nDone so far: "
                     f"{'; '.join(done) or 'nothing, Emkay has just been started'}\n\nWhat Emkay has said lately: {' / '.join(emkay.said[-4:]) or 'nothing'}\n\nThis is the screen now. Choose do: \"say\" (words: what to say to Emkay, one short sentence), \"tap\" (words: exactly "
                     "what stands on the button), \"wait\" (20 seconds; when Emkay says one moment, or is getting something ready, wait until it is there, as "
-                    "saying something else stops it), \"keep\" (this is the picture; give alt) or \"stop\" (there is nothing to show, and the story is better "
-                    f"with its icon alone; say why in words). If Emkay asks something, answer it at once, with a made-up first name such as Anna, or a grade or an age that fits. {STEPS - step - 1} steps are left after this one."}, see(now)],
-                  shape(do={"type": "string", "enum": ["say", "tap", "wait", "keep", "stop"]}, words=TEXT, alt=TEXT), LOOK)
+                    "saying something else stops it), \"keep\" (this is the picture; give alt), \"keep spoken\" (the second picture is the one: the screen while Emkay was saying its last words; give alt) or \"stop\" (there is nothing to show, and the story is better "
+                    f"with its icon alone; say why in words). If Emkay asks something, answer it at once, with a made-up first name such as Anna, or a grade or an age that fits. {STEPS - step - 1} steps are left after this one."}, see(now), *([see(spoke)] if spoke else [])],
+                  shape(do={"type": "string", "enum": ["say", "tap", "wait", "keep", *(["keep spoken"] if spoke else []), "stop"]}, words=TEXT, alt=TEXT), LOOK)
         words = " ".join(got["words"].split())[:120]
-        if got["do"] == "keep":
-            return now, " ".join(got["alt"].split())
+        if got["do"].startswith("keep"):
+            return spoke if got["do"] == "keep spoken" and spoke else now, " ".join(got["alt"].split())
         if got["do"] == "stop":
             done.append(f"stop: {words}")
             break

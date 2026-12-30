@@ -25,7 +25,7 @@ class Page:
 
 class Emkay:
     def __init__(self):
-        self.page, self.heard, self.said = Page(), [], []
+        self.page, self.heard, self.said, self.spoke = Page(), [], [], None
 
     def say(self, words):
         self.heard.append(words)
@@ -46,6 +46,13 @@ def test_it_talks_until_there_is_a_picture():
     emkay = Emkay()
     image, alt = pictures.direct(STORY, emkay, acts(("say", "light it", ""), ("tap", "Kitchen", ""), ("wait", "", ""), ("keep", "", "A  lamp")))
     assert emkay.heard == ["light it"] and alt == "A lamp" and image.size == (390, 844)
+
+
+def test_it_can_keep_the_screen_from_when_emkay_spoke():
+    emkay = Emkay()
+    emkay.spoke = Image.new("RGB", (390, 844), "#ff0000")
+    image, _ = pictures.direct(STORY, emkay, acts(("keep spoken", "", "It says who it is")))
+    assert image.getpixel((0, 0)) == (255, 0, 0)
 
 
 def test_it_gives_up():
