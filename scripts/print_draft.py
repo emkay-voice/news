@@ -1,22 +1,31 @@
-"""Makes a draft a post, dated today: python scripts/print_draft.py issue-1. A trial is never printed."""
+"""Makes a draft a post, dated today: python scripts/print_draft.py issue-1. A trial is never printed.
+
+The post holds the texts of its stories, so what is printed stays as it was. Prints the numbers of the issues they come from.
+"""
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
+import build
+
 
 def print_draft(name, root=Path("."), today=None):
+    """(the post, the numbers of its stories)"""
     if not re.fullmatch(r"issue-\d+", name):
         raise SystemExit(f"Only an issue can be printed, not {name}")
     today = today or datetime.now(timezone.utc).date().isoformat()
     draft = root / "_drafts" / f"{name}.md"
-    _, front, body = draft.read_text().split("---\n", 2)
-    front = re.sub(r"^date:.*\n", "", front, flags=re.M) + f"date: {today}\n"
+    front, whole = yaml.safe_load(draft.read_text().split("---\n", 2)[1]), build.load(draft)
+    used = [str(i) for i in [*front.pop("stories", []), *front.pop("egg", []), front.get("article", "")]]
+    front = {**{k: whole[k] for k in ("title", "excerpt", "icon", "color", "big") if whole.get(k)}, **front, "date": today}
     post = root / "_posts" / f"{today}-{name}.md"
-    post.write_text(f"---\n{front}---\n{body}")
+    post.write_text("---\n" + yaml.safe_dump(front, allow_unicode=True, sort_keys=False, width=1000) + f"---\n\n{whole['body']}\n")
     draft.unlink()
-    return post
+    return post, [i for i in used if i.isdigit()]
 
 
 if __name__ == "__main__":
-    print(print_draft(sys.argv[1]))
+    print(*print_draft(sys.argv[1])[1])

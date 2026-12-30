@@ -274,7 +274,7 @@ The farting skill also has four blocks you can use in your own skills. One of th
 
 [blocks](https://github.com/emkay-voice/blocks) · [ovos-guide](https://github.com/emkay-voice/ovos-guide)
 
-## From OpenVoiceOS, and into Emkay
+## News from the egg
 
 ### Weather for the city you name
 

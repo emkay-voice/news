@@ -5,7 +5,8 @@ An issue is Markdown with front matter:
   photo: a picture in static/img, or icon: a skill's icon and color: the colour behind it
   button: "Open Emkay | https://app.emkay.ai/"    article: a file in articles/ for Thinking out loud
   shelf: [{skill, name, say}] for Fresh in the store
-The text before the first ## is the lead. The first ## tells it in full. In "New this month" each ### is a story, with lines
+  stories: [12, 7] and egg: [15]: files in stories/, the first one is the front page and gives the title. A printed issue holds the texts itself.
+Without them: the text before the first ## is the lead. The first ## tells it in full. In "New this month" each ### is a story, with lines
 right under the headline (tag, icon and color or picture and alt, wide, say, face) and then its text. "#### How it works" and
 "#### Under the hood" are the two deeper layers, folded until somebody opens them. The page begins with a list of what is in it.
 A file in _drafts/ is a proof: built as proof-<name>.html, which nothing links to and search engines are asked to leave out.
@@ -27,13 +28,37 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 FACES = json.loads((ROOT / "data/faces.json").read_text())
-HOW, HOOD = "How it works", "Under the hood"
+HOW, HOOD, EGG = "How it works", "Under the hood", "News from the egg"
 KEYS = "tag|icon|color|picture|screen|view|alt|view_alt|wide|say|face"
+
+
+def teaser(text):
+    """The first two sentences, for the cover. A question is not left hanging at the end."""
+    first = re.split(r"(?<=[.?!])\s+", " ".join(text.split()))
+    return " ".join(first[:3] if len(first) > 2 and first[1].endswith("?") else first[:2])
+
+
+def gathered(post, body, root):
+    """The paper with its stories in it. The first one is the front page."""
+    ids = [str(i) for i in post["stories"]]
+    texts = [(root / f"stories/{i}.md").read_text().strip() for i in ids]
+    title, lead = stories.parts(texts[0])
+    found, text = meta(lead)
+    first = layers(text)[0]
+    egg = "".join(f"\n\n{(root / f'stories/{i}.md').read_text().strip()}" for i in post.get("egg") or [])
+    small = re.search(rf"^## {EGG}\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+    rest = body.replace(small[0], "") if small else body
+    if egg or small:
+        egg = f"\n\n## {EGG}{egg}\n\n{small[1].strip() if small else ''}"
+    return ({"title": title, "excerpt": " ".join(first.split()), "icon": found.get("icon"), "color": found.get("color"), **post, "ids": ids, "big": len(post.get("egg") or [])},
+            f"{teaser(first)}\n\n## {title}\n{lead}" + ("\n\n## New this month\n\n" + "\n\n".join(texts[1:]) if texts[1:] else "") + f"{egg}\n\n{rest.strip()}")
 
 
 def load(path):
     _, front, body = path.read_text().split("---\n", 2)
     post = yaml.safe_load(front) or {}
+    if post.get("stories"):
+        post, body = gathered(post, body, path.parent.parent)
     day = post["date"] if isinstance(post["date"], date) else date.fromisoformat(str(post["date"])[:10])
     return {**post, "day": day, "slug": path.stem, "body": body.strip()}
 
@@ -100,6 +125,10 @@ def say(found):
 
 def wrong(post, where, title=""):
     """The link in a proof to an issue that says what to put right, with the place filled in."""
+    n = re.search(r"story (\d+)$", where)
+    ids = post.get("ids") or []
+    if n and int(n[1]) <= len(ids) and ids[int(n[1]) - 1].isdigit():
+        return f"{post['fix'].split('/new?')[0]}/{ids[int(n[1]) - 1]}"
     return f'{post["fix"]}&title={quote(f"{where}: {title}" if title else f"{where}: ")}&where={quote(where)}'
 
 
@@ -152,22 +181,22 @@ def content(post):
     picture = (f'<div class="photo" style="background-image:url({image(post["photo"])})">' if post.get("photo") else
                f'<div class="photo plain" style="background-color:{paint(post.get("color"))}"><img src="{icon(post.get("icon"))}" alt="" width="192" height="192">')
     small = " · ".join(str(x) for x in (post.get("number"), post.get("month"), "What your voice assistant learned") if x)
-    stories, listed, last, tail, more = [], [], [], {}, []
+    told, listed, last, tail, more = [], [], [], {}, []
     for n, part in enumerate(parts):
         head, _, body = part.partition("\n")
         name = head.strip()
         if n == 0 and name != "New this month":
-            stories.append(story(1, name, body, post))
+            told.append(story(1, name, body, post))
             listed.append((1, post["title"], "On the front page"))
         elif name == "New this month":
             for text in re.split(r"^### ", body, flags=re.M)[1:]:
                 title, _, inside = text.partition("\n")
-                listed.append((len(stories) + 1, title, meta(inside)[0].get("tag", "")))
-                stories.append(story(len(stories) + 1, title, inside, post))
-        elif name.startswith("From OpenVoiceOS"):
-            items = "".join(f"<li><h3>{inline(i.partition(chr(10))[0])}</h3>{html(i.partition(chr(10))[2])}</li>" for i in re.split(r"^### ", body, flags=re.M)[1:])
-            tail["ovos"] = (f'<section class="band ovos" id="ovos"><div class="in"><div><h2>{name}</h2><p>Emkay is built on OpenVoiceOS. When something gets better there, it gets better here too. These are '
-                            f'in Emkay or on their way.</p><p>For the full story, read our sister paper, <a href="https://emkay.ai/nugget/">OVOS Klondike Nugget</a>.</p></div><ul>{items}</ul></div></section>')
+                listed.append((len(told) + 1, title, meta(inside)[0].get("tag", "")))
+                told.append(story(len(told) + 1, title, inside, post))
+        elif name == EGG:
+            items = "".join(f"<li{' class=big' if k < post.get('big', 0) else ''}><h3>{inline(i.partition(chr(10))[0])}</h3>{html(i.partition(chr(10))[2])}</li>" for k, i in enumerate(re.split(r"^### ", body, flags=re.M)[1:]))
+            tail["ovos"] = (f'<section class="band ovos" id="ovos"><div class="in"><div><h2>{name}</h2><p>Emkay is built on OpenVoiceOS, an open voice assistant with an egg for a logo. When something gets better there, it gets '
+                            f'better here too.</p><p>For the full story, read our sister paper, <a href="https://emkay.ai/nugget/">OVOS Klondike Nugget</a>.</p></div><ul>{items}</ul></div></section>')
         elif name == "From you":
             tail["you"] = (f'<section class="band you" id="you"><div class="in"><div><h2>{name}</h2>{html(body)}</div><div><p>Where does your Emkay live? '
                            '<a href="https://github.com/orgs/emkay-voice/discussions/68">Show us</a>, and it may end up here.</p></div></div></section>')
@@ -175,7 +204,7 @@ def content(post):
             last.append((name, f"<div><h2>{inline(name)}</h2>{html(body)}</div>"))
     if post.get("article"):
         more.append(("think", f"Thinking out loud: {article(post['article'])[0]}"))
-    more += [("ovos", "From OpenVoiceOS, and into Emkay")] * ("ovos" in tail) + [("store", "Fresh in the store")] * bool(post.get("shelf")) + [("you", "From you")] * ("you" in tail)
+    more += [("ovos", EGG)] * ("ovos" in tail) + [("store", "Fresh in the store")] * bool(post.get("shelf")) + [("you", "From you")] * ("you" in tail)
     more += [("more", " and ".join(name for name, _ in last))] * bool(last)
     contents = (f'<nav class="band" id="contents" aria-labelledby="c"><div class="in"><h2 id="c">What is in this issue</h2><ol>'
                 + "".join(f'<li><a href="#s{n}"><b>{n}</b><span>{inline(title)}<small>{escape(tag)}</small></span></a></li>' for n, title, tag in listed) + "</ol><p>And after the stories: "
@@ -183,7 +212,7 @@ def content(post):
                 'They open on this page. A link with ↗ takes you somewhere else.</p><button type="button" id="all" hidden>Unfold everything</button></div></nav>')
     return (f'<header class="top"><div class="words"><div class="name">{face("happy", "live")}<div>Emkay Out Loud<small>{escape(small)}</small></div></div>'
             f'<div class="lead"><h1>{inline(post["title"])}</h1>{html(top)}<a class="btn" href="{escape(button[-1])}">{escape(button[0])}</a><a href="#s1">Read the story</a></div></div>'
-            f'{picture}<p class="hello">{escape(post.get("hello", ""))}</p></div></header>{contents}<section class="stories">{"".join(stories)}</section>'
+            f'{picture}<p class="hello">{escape(post.get("hello", ""))}</p></div></header>{contents}<section class="stories">{"".join(told)}</section>'
             + (essay(post["article"]) if post.get("article") else "") + tail.get("ovos", "") + shelf(post) + tail.get("you", "")
             + (f'<section class="band quiet" id="more"><div class="in two">{"".join(d for _, d in last)}</div></section>' if last else ""))
 
@@ -249,7 +278,8 @@ def build(root=ROOT, out=None):
     return every
 
 
-import spoken  # noqa: E402 - it uses the functions above
+import spoken  # noqa: E402 - they use the functions above
+import stories  # noqa: E402
 
 if __name__ == "__main__":
     build()

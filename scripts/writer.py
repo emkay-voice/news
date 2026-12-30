@@ -5,7 +5,8 @@
 Claude picks the stories, writes each in three layers from its README, posts and changes, and in a new conversation checks every
 sentence against the same sources. The script then takes out a layer with a number or a name in code style that its source doesn't have.
 Links, pictures, versions, what to say and quotes are never Claude's own words: it only chooses among those it is given.
-Claude has no tools. out/ gets _drafts/<name>.md, articles/<name>.md, static/img/ and report.md.
+Claude has no tools. Each story becomes a file in stories/ or articles/ (scripts/stories.py). One that is written already is used as it is.
+out/ gets _drafts/<name>.md, stories/, articles/, static/img/ and report.md.
 """
 import argparse
 import base64
@@ -18,8 +19,10 @@ from pathlib import Path
 
 import yaml
 
+from build import layers, meta, teaser  # noqa: F401
 from claude import MODEL, TEXT, YES, claude, many, shape, source, spent
 from collect import API, RAW, ROOT, get
+from stories import parts as stories_parts
 
 STORIES, FIXED, OVOS, SHELF = 6, 4, 3, 7
 WORDS = (ROOT / "data/words.md").read_text()
@@ -68,12 +71,13 @@ def chosen(m, name):
     return [i for i in m["ideas"] if i["issue"] == number]
 
 
-def pick(m, ask, ideas, report):
-    ideas = [i for i in ideas if not i["long"]]
-    most = max(STORIES, len(ideas))
+def pick(m, ask, ideas, report, ready="", have=0):
+    """What else goes in, beside the stories that are ready."""
+    ideas = [i for i in ideas if i["kind"] == "short"]
+    most = max(STORIES - have, len(ideas))
     lines = "\n".join(source(r["id"], f"{r['name']} ({r['type']}{', NEW' if r['new'] else ''}; {r['state']}{'; told before' if r['told'] else ''})\n{r['about']}\n"
-                             + "\n".join("- " + c["message"].split("\n")[0][:90] for c in r["changes"][:5])) for r in m["repos"])
-    wishes = "\n".join(source(f"i{i['number']}", f"{i['title']}{' (THE FRONT PAGE)' if i['top'] else ''}\n{i['text'][:1500]}") for i in ideas)
+                             + "\n".join("- " + c["message"].split("\n")[0][:90] for c in r["changes"][:5])) for r in m["repos"] if f"github.com/{r['repo']})" not in ready)
+    wishes = "\n".join(source(f"i{i['number']}", f"{i['title']}\n{i['text'][:1500]}") for i in ideas)
     posts = "\n".join(source(f"t{n}", f"{p['title']}\n{p['text'][:900]}") for n, p in enumerate(m["posts"], 1))
     fixed = "\n".join(source(f["id"], f"{f['repo']}\n{f['message'][:320]}") for f in m["fixed"])
     ovos = "\n".join(source(o["id"], f"{o['headline']}\n{o['text']}") for o in m["ovos"])
@@ -107,7 +111,6 @@ def pick(m, ask, ideas, report):
         elif idea:
             left[f"i{idea['number']}"] = idea
     report += [f"- Chosen, but not told: {i['title']} (#{i['number']})" for i in left.values()]
-    stories.sort(key=lambda s: not (s["idea"] and s["idea"]["top"]))
     known = lambda ids, rows, most: [r for r in rows if r["id"] in ids][:most]
     return {"stories": stories[:most], "fixed": known(got["fixed"], m["fixed"], FIXED), "ovos": known(got["ovos"], m["ovos"], OVOS),
             "shelf": [r for r in known(got["shelf"], m["repos"], 20) if r["id"] not in used and r["new"] and r["examples"] and "orks" in r["state"] + ("works" if r["state"].startswith("comes") else "")
@@ -142,8 +145,8 @@ def gather(story, m, look=get):
     return {**story, "key": main["id"], "say": say, "source": "\n\n==========\n\n".join(parts)}
 
 
-def write(story, front, ask):
-    return ask(f"Write one story{' for the front page' if front else ''}, only from the source. The angle: {story['angle']}\n\n"
+def write(story, ask):
+    return ask(f"Write one story, only from the source. The angle: {story['angle']}\n\n"
                "headline: at most nine words, about the reader and not about the package.\nkind: one to three words, such as Smart home, Learning, Play, Music, Home and school.\n"
                "try: 30 to 60 words. how and hood: 140 to 220 words each, about equally long, in four to six short paragraphs with an empty line between.\n"
                "say: what to say to try it, copied exactly from this list, and empty only when the list is. Choose one that somebody in any country can use, and that does what try tells about:\n"
@@ -170,9 +173,9 @@ def unproven(text, src):
     return bad
 
 
-def tell(story, front, ask, report):
+def tell(story, ask, report):
     """The checked story, or None."""
-    made = write(story, front, ask)
+    made = write(story, ask)
     seen = check(story, made, ask)
     name = made["headline"]
     if seen["problems"]:
@@ -202,22 +205,16 @@ def color(repo):
     return found[1] if found else "#05070a"
 
 
-def block(s, front=False):
-    """A story as the paper's Markdown."""
+def block(s):
+    """A story as the text of its file in stories/."""
     main = s["repos"][0]
     links = " · ".join(f"[{r['repo'].split('/')[1]}](https://github.com/{r['repo']})" for r in s["repos"])
-    top = [f"### {s['headline']}"] * (not front) + [f"tag: {s['tag']}", f"icon: {main['repo'].split('/')[1]}", f"color: {color(main)}"]
+    top = [f"### {s['headline']}", f"tag: {s['tag']}", f"icon: {main['repo'].split('/')[1]}", f"color: {color(main)}"]
     if s["say"]:
         top += [f"say: {s['say']}", f"face: {s['face']}"]
     top += [f"{k}: {' '.join(s[k].split())}" for k in ("screen", "alt", "view", "view_alt") if s.get(k)]
     return ("\n".join(top) + ("\n\n" if top else "") + s["try"] + "\n\n" + (f"#### How it works\n\n{s['how']}\n\n" if s["how"] else "")
-            + f"#### Under the hood\n\n{s['hood']}\n\n{links}".replace("\n\n\n\n", "\n\n"))
-
-
-def teaser(text):
-    """The first two sentences, for the cover. A question is not left hanging at the end."""
-    first = re.split(r"(?<=[.?!])\s+", " ".join(text.split()))
-    return " ".join(first[:3] if len(first) > 2 and first[1].endswith("?") else first[:2])
+            + f"#### Under the hood\n\n{s['hood']}\n\n{links}\n".replace("\n\n\n\n", "\n\n"))
 
 
 def small(m, plan, ask, report):
@@ -248,62 +245,131 @@ It is the editor's article and he corrects it. Write "I" only for what he says h
 title: at most seven words, no question. about: one sentence. first: the beginning, without a headline. parts: three to five, each with a short headline."""
 
 
+def careful(made, form, src, ask, report, about=""):
+    """The same text, read against its source by someone who did not write it."""
+    seen = ask("You are the fact checker of this text. You did not write it. Take out or correct every sentence that says a fact about Emkay, OpenVoiceOS or the editor that the source doesn't say, and "
+               f"every memory or feeling he hasn't told himself. A thought, a comparison or an everyday picture may stand.{about} Otherwise give it back word for word.\n\n" + source("words", WORDS)
+               + "\n\n" + source("idea", src) + "\n\n" + json.dumps(made, ensure_ascii=False), form, STYLE)
+    for part in [seen, *seen.get("parts", [])]:
+        for key in ("title", "about", "first", "heading", "headline", "text"):
+            if key in part and (bad := unproven(part[key], src + WORDS)):
+                report.append(f"- **{seen.get('title') or seen.get('headline')}**, look at this: not in the source: {', '.join(bad)}")
+                part[key] = re.sub(r"https?:\S+|^#+ *", "", part[key], flags=re.M)
+    return seen
+
+
+def one(text):
+    return " ".join(text.split()).strip("#* ")
+
+
 def essay(idea, ask, look, report):
-    """A long article from an idea, checked like a story: the text of a file in articles/."""
+    """A long article from an idea: the text of a file in articles/."""
     src = "\n\n==========\n\n".join([f"{idea['title']}\n{idea['text']}", *(f"POST: {p['title']}\n{p['text']}" for p in idea["posts"]), *(f"{r}\n{readme(r, look)[:9000]}" for r in idea["repos"][:4])])
     form = shape(title=TEXT, about=TEXT, first=TEXT, parts=many(shape(heading=TEXT, text=TEXT)))
-    made = ask(ESSAY + "\n\n" + source("words", WORDS) + "\n\n" + source("idea", src), form, STYLE)
-    seen = ask("You are the fact checker of this article. You did not write it. Take out or correct every sentence that says a fact about Emkay, OpenVoiceOS or the editor that the source doesn't say, and "
-               "every memory or feeling he hasn't told himself. A thought, a comparison or an everyday picture may stand. Otherwise give it back word for word.\n\n" + source("words", WORDS) + "\n\n"
-               + source("idea", src) + "\n\n" + json.dumps(made, ensure_ascii=False), form, STYLE)
-    for part in [seen, *seen["parts"]]:
-        for key in ("title", "about", "first", "heading", "text"):
-            if key in part and (bad := unproven(part[key], src + WORDS)):
-                report.append(f"- **{seen['title']}**, look at this: not in the source: {', '.join(bad)}")
-                part[key] = re.sub(r"https?:\S+|^#+ *", "", part[key], flags=re.M)
-    one = lambda text: " ".join(text.split()).strip("#* ")
+    seen = careful(ask(ESSAY + "\n\n" + source("words", WORDS) + "\n\n" + source("idea", src), form, STYLE), form, src, ask, report)
     return f"# {one(seen['title'])}\n\n*{one(seen['about'])}*\n\n{seen['first'].strip()}\n\n" + "\n\n".join(f"## {one(p['heading'])}\n\n{p['text'].strip()}" for p in seen["parts"]) + "\n"
 
 
+EGG = """Write a piece for "News from the egg", the part of the paper about OpenVoiceOS, which Emkay is built on. The egg is OpenVoiceOS' logo. 80 to 160 words in short paragraphs, for people who have an
+Emkay and have never heard of a release. Say what happened, what it is good for, whether one notices it, and when Emkay gets it, when the source says so. Explain in a few words what a channel, stable or
+testing is, if it is about that. Numbers only when they help: how many packages is more telling than their names. headline: at most nine words.
+big: is this worth a piece? A new stable is. For testing: only with a larger step for something people notice, or for the heart of it. An idea from the editor always is."""
+
+
+def egg(src, url, ask, report):
+    """A piece for News from the egg, or an empty string when it is too small."""
+    form = shape(headline=TEXT, text=TEXT, big=YES)
+    made = ask(EGG + "\n\n" + source("words", WORDS) + "\n\n" + source("idea", src), form, STYLE)
+    if not made["big"]:
+        return ""
+    seen = careful(made, form, src, ask, report)
+    return f"### {one(seen['headline'])}\n\n{seen['text'].strip()}\n" + (f"\n[See the change]({url})\n" if url else "")
+
+
+def editorial(idea, look):
+    """What an idea for News from the egg may be made of."""
+    return "\n\n==========\n\n".join([f"{idea['title']}\n{idea['text']}", *(f"POST: {p['title']}\n{p['text']}" for p in idea["posts"]), *(f"{r}\n{readme(r, look)[:6000]}" for r in idea["repos"][:3])])
+
+
+def again(text, src, ask):
+    """What may be out of date in a story that was written earlier. It is not changed: the editor has read it."""
+    return ask("This story was written some time ago and the editor has corrected it. Compare it with the source as it is today. In problems, say shortly what is no longer true, or leave it empty. "
+               "What is only missing from the source is no problem.\n\n" + source("source", src) + "\n\n" + source("story", text), shape(problems=TEXT), STYLE)["problems"].strip()
+
+
 def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
-    """(the draft as text, {skill: its icon} for those it shows, report, its long article when one was written)."""
-    report, ideas = [], chosen(m, name)
-    plan = pick(m, ask, ideas, report)
-    stories = [t for n, s in enumerate(plan["stories"]) if (t := tell(gather(s, m, look), n == 0, ask, report))]
-    if not stories:
-        return "", {}, ["Nothing was left after the check.", *report], ""
-    front = photograph(stories, name, ask, report) if photograph else ""
-    article = ""
+    """{"draft": the paper's text, "files": {path: text} of the new stories, "icons": {skill: its icon}, "report": lines}."""
+    report, files, ideas = [], {}, chosen(m, name)
+    ready = {i["number"]: (root / f"stories/{i['number']}.md").read_text() for i in ideas if (root / f"stories/{i['number']}.md").exists()}
+    for i in ideas:
+        if i["number"] in ready and i["kind"] == "short":
+            src = "\n\n".join([i["text"], *(readme(r, look)[:9000] for r in re.findall(r"\(https://github\.com/(emkay-voice/[\w.-]+)\)", ready[i["number"]])[:4])])
+            if old := again(ready[i["number"]], src, ask):
+                report.append(f"- **{stories_parts(ready[i['number']])[0]}** (#{i['number']}) was written earlier. Look at this: {old}")
+    plan = pick(m, ask, [i for i in ideas if i["number"] not in ready], report, "\n".join(ready.values()), len([i for i in ideas if i["kind"] == "short" and i["number"] in ready]))
+    made = [t for s in plan["stories"] if (t := tell(gather(s, m, look), ask, report))]
+    for n, s in enumerate(made, 1):
+        s["id"] = str(s["idea"]["number"]) if s.get("idea") else f"{name}-{n}"
+    if made and photograph:
+        photograph(made, ask, report)
+    files |= {f"stories/{s['id']}.md": block(s) for s in made}
+    short = [str(i["number"]) for i in ideas if i["kind"] == "short" and (i["number"] in ready or f"stories/{i['number']}.md" in files)]
+    ids = short + [s["id"] for s in made if s["id"] not in short]
+    if not ids:
+        return {"draft": "", "files": {}, "icons": {}, "report": ["Nothing was left after the check.", *report]}
+    text_of = lambda i: files.get(f"stories/{i}.md") or ready[int(i)]
     fixed, quote = small(m, plan, ask, report)
-    lead, rest = stories[0], stories[1:]
+    told = [stories_parts(text_of(i)) for i in ids]
     hello = ask("Emkay says hello on the front page, in its own voice, as “I”. One or two sentences, at most 28 words, starting with “Hi, I’m Emkay.” and naming two things from "
-                "these stories. Nothing that is not in them.\n\n" + source("stories", "\n\n".join(f"{s['headline']}\n{s['try']}" for s in stories)), shape(hello=TEXT), STYLE)["hello"]
+                "these stories. Nothing that is not in them.\n\n" + source("stories", "\n\n".join(f"{h}\n{layers(meta(t)[1])[0]}" for h, t in told)), shape(hello=TEXT), STYLE)["hello"]
     until = date.fromisoformat(m["until"])
-    head = {"title": lead["headline"], "excerpt": " ".join(lead["try"].split()), "date": m["until"], "month": f"{until:%B %Y}", "news_from": m["since"], "news_until": m["until"],
-            "hello": " ".join(hello.split()), "icon": lead["repos"][0]["repo"].split("/")[1], "color": color(lead["repos"][0]), "written_by": MODEL}
-    if front:
-        head["photo"] = front
+    head = {"stories": ids, "date": m["until"], "month": f"{until:%B %Y}", "news_from": m["since"], "news_until": m["until"], "hello": " ".join(hello.split()), "written_by": MODEL}
     if number := re.fullmatch(r"issue-(\d+)", name):
         head["number"] = f"Issue {number[1]}"
     printed = "".join(p.read_text() for p in (root / "_posts").glob("*.md"))
-    if long := next((i for i in ideas if i["long"]), None):
-        article = essay(long, ask, look, report)
-        head["article"] = name
-    elif ready := next((p.stem for p in sorted((root / "articles").glob("*.md")) if not re.fullmatch(r"(issue|trial)-\d+", p.stem) and f"article: {p.stem}" not in printed), ""):
-        head["article"] = ready
+    long = [i for i in ideas if i["kind"] == "long"]
+    if long:
+        head["article"] = str(long[0]["number"])
+        if not (root / f"articles/{long[0]['number']}.md").exists():
+            files[f"articles/{long[0]['number']}.md"] = essay(long[0], ask, look, report)
+        report += [f"- There is room for one long article, so this one waits: {i['title']} (#{i['number']})" for i in long[1:]]
+    elif free := next((p.stem for p in sorted((root / "articles").glob("*.md")) if not p.stem.isdigit() and f"article: {p.stem}" not in printed), ""):
+        head["article"] = free
+    eggs = []
+    for i in (i for i in ideas if i["kind"] == "egg"):
+        if i["number"] not in ready:
+            files[f"stories/{i['number']}.md"] = egg(editorial(i, look), "", ask, report)
+        eggs.append(str(i["number"]))
+    for c in m.get("egg") or [] if not eggs else []:
+        if text := egg(c["text"], c["url"], ask, report):
+            eggs.append(f"{name}-egg-{c['name']}")
+            files[f"stories/{eggs[-1]}.md"] = text
+    if eggs:
+        head["egg"] = eggs
     if plan["shelf"]:
         head["shelf"] = [{"skill": r["repo"].split("/")[1], "name": r["name"], "say": r["examples"][0]} for r in plan["shelf"]]
-    parts = [teaser(lead["try"]), f"## {lead['headline']}\n" + block(lead, True)]
-    if rest:
-        parts.append("## New this month\n\n" + "\n\n".join(block(s) for s in rest))
+    parts = []
     if plan["ovos"]:
-        parts.append("## From OpenVoiceOS, and into Emkay\n\n" + "\n\n".join(f"### {o['headline']}\n\n{o['text']} [See the change]({o['url']})" for o in plan["ovos"]))
+        parts.append("## News from the egg\n\n" + "\n\n".join(f"### {o['headline']}\n\n{o['text']} [See the change]({o['url']})" for o in plan["ovos"]))
     if quote:
         parts.append(f"## From you\n\n> {quote[1]}\n>\n> – [{quote[0]['who']}, in Discussions]({quote[0]['url']})")
     if fixed:
         parts.append("## Fixed\n\n" + "\n".join(fixed))
-    icons = {r["repo"].split("/")[1]: r.get("icon", "") for r in [lead["repos"][0], *(s["repos"][0] for s in rest), *plan["shelf"]]}
-    return "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", icons, report, article
+    icons = {r["repo"].split("/")[1]: r.get("icon", "") for r in [*(s["repos"][0] for s in made), *plan["shelf"]]}
+    return {"draft": "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", "files": files, "icons": icons, "report": report}
+
+
+def fetch_icons(icons, folder, report):
+    for icon, url in icons.items():
+        if not (ROOT / f"static/img/{icon}.png").exists():
+            try:
+                (folder / f"{icon}.png").write_bytes(urllib.request.urlopen(url if url.startswith(RAW) and url.endswith(".png") else f"{RAW}{icon}/main/icon.png", timeout=60).read())
+            except OSError as why:
+                report.append(f"- No icon for {icon}: {why}")
+
+
+def price():
+    return f"Tokens: {spent[0]} in, {spent[1]} out" + (f", about ${(spent[0] * PRICE[MODEL][0] + spent[1] * PRICE[MODEL][1]) / 1e6:.2f}." if MODEL in PRICE else ".")
 
 
 def main(argv=None):
@@ -315,24 +381,21 @@ def main(argv=None):
     if not re.fullmatch(r"(issue|trial)-\d+", given.name):
         raise SystemExit(f"Not a draft's name: {given.name}")
     m, out = json.loads(Path(given.material).read_text()), Path(given.out)
-    from pictures import take
-    text, icons, report, article = draft(m, given.name, photograph=lambda stories, *more: take(stories, out / "static/img", *more))
-    (out / "_drafts").mkdir(parents=True, exist_ok=True)
-    (out / "static/img").mkdir(parents=True, exist_ok=True)
-    if text:
-        (out / "_drafts" / f"{given.name}.md").write_text(text)
-        if article:
-            (out / "articles").mkdir(exist_ok=True)
-            (out / "articles" / f"{given.name}.md").write_text(article)
-        for icon, url in icons.items():
-            if not (ROOT / f"static/img/{icon}.png").exists():
-                try:
-                    (out / f"static/img/{icon}.png").write_bytes(urllib.request.urlopen(url if url.startswith(RAW) and url.endswith(".png") else f"{RAW}{icon}/main/icon.png", timeout=60).read())
-                except OSError as why:
-                    report.append(f"- No icon for {icon}: {why}")
-    said = [f"{given.name} is written by {MODEL}." if text else "No draft this time.", "", *report, "",
-            f"Read {len(m['repos'])} repositories with news since {m['since']}. Tokens: {spent[0]} in, {spent[1]} out"
-            + (f", about ${(spent[0] * PRICE[MODEL][0] + spent[1] * PRICE[MODEL][1]) / 1e6:.2f}." if MODEL in PRICE else ".")]
+    from pictures import cover, take
+    img = out / "static/img"
+    for folder in ("_drafts", "stories", "articles", "static/img"):
+        (out / folder).mkdir(parents=True, exist_ok=True)
+    got = draft(m, given.name, photograph=lambda stories, *more: take(stories, img, *more))
+    if got["draft"]:
+        ids = yaml.safe_load(got["draft"].split("---\n", 2)[1])["stories"]
+        texts = [got["files"].get(f"stories/{i}.md") or (ROOT / f"stories/{i}.md").read_text() for i in ids]
+        if front := cover(texts, [img, ROOT / "static/img"], img, given.name):
+            got["draft"] = got["draft"].replace("---\n", f"---\nphoto: {front}\n", 1)
+        (out / "_drafts" / f"{given.name}.md").write_text(got["draft"])
+        for path, text in got["files"].items():
+            (out / path).write_text(text)
+        fetch_icons(got["icons"], img, got["report"])
+    said = [f"{given.name} is written by {MODEL}." if got["draft"] else "No draft this time.", "", *got["report"], "", f"Read {len(m['repos'])} repositories with news since {m['since']}. {price()}"]
     (out / "report.md").write_text("\n".join(said) + "\n")
     print("\n".join(said))
 

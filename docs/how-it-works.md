@@ -14,22 +14,42 @@
 
 ## What goes in, and when
 
-Ideas are issues here with the label `idea`. The list [Emkay Out Loud](https://github.com/orgs/emkay-voice/projects/2) shows them under *Issue 1*, *Issue 2* and *Later*. That is the
-issue's milestone: choose another one in the list, and it moves.
+Every story has an issue here with the label `idea`, from the first thought until it is printed. The board
+[Emkay Out Loud](https://github.com/orgs/emkay-voice/projects/2) shows them:
 
-- The writer takes everything under the issue it writes, and fills up with its own choices. A trial takes the first issue that is open. When an issue is out, close its milestone.
-- `top story` puts it on the front page. `long read` makes it the long article, *Thinking out loud*. Everything else is an ordinary story.
-- *Later*, and ideas without a milestone, are left alone.
-- The text of the idea, our comments on it, and the repositories and Discussions it links to are what the story is made of. The more there is, the better it gets.
+| Column | |
+|---|---|
+| **This issue** | goes in the issue that comes out next. The top one is the front page, and the rest follow in that order |
+| **Next issue** | goes in the one after that. It moves up when this one is printed |
+| **Drafted** | there is a text, but no plan yet |
+| **Ideas** | good ideas that wait |
+| **Printed** | has been in the paper, and the card shows in which issue |
 
-Without a `long read`, the first article in `articles/` that hasn't been printed goes in. A long article the writer has made is only a first draft: what it says in the first person must be Andreas' own.
+Drag the cards. Once an hour emkay-voice/design (`tools/out_loud.py`) carries the board over to milestones, which is what the writer reads. The writer takes everything under This issue and
+fills up with its own choices, which get an issue each. In a trial they don't. A trial takes what is under This issue.
 
-## When something is wrong
+What kind of story it is, is a label:
 
-Every story in a proof has a link, **Something wrong here?** It opens an issue where the place is filled in. Say what is wrong in your own words, in any language, about a text or a picture. Paste a
-picture to show it, or write "use this one" to have it printed. `scripts/correct.py` puts it right, answers in the issue with the new picture, and closes it. Not right yet? Write again in the same issue.
+- `short`: an ordinary story, with *try it*, *how it works* and *under the hood*.
+- `long read`: the long article, *Thinking out loud*. One in each issue. The writer makes the first draft; what it says in the first person must be Andreas' own.
+- `egg`: a piece for *News from the egg*, about OpenVoiceOS. When stable or testing has moved, the writer makes one itself if it matters to somebody with an Emkay.
 
-Only people who can write in this repository can have something changed. An issue from anybody else stays open until one of us writes in it.
+Without a `long read`, the first article in `articles/` that hasn't been printed goes in.
+
+## A draft, and putting it right
+
+1. Write the idea. What we write under it is notes for the writer. So is what it links to: repositories and posts in Discussions.
+2. Put on the label `write a draft`, in any column. A few minutes later the story stands in the issue with its pictures, and the label is gone.
+3. Write what is wrong, in your own words and in any language, about a text or a picture. Paste a picture to show it, or write "use this one" to have it printed. `scripts/correct.py` puts it right,
+   and the story in the issue is always the newest.
+4. "Make it a long one" or "make it short" has it written again as the other kind. The label once more has it written from the beginning, built on what is there.
+
+The issue and the paper show the same file in `stories/` or `articles/`, so a correction is made once. When the paper is put together, a story that is written stays as it is; the writer only says
+what may be out of date in it.
+
+In a proof, **Something wrong here?** leads to the story's issue. What is wrong with the rest of the paper goes in an issue with the label `correction`.
+
+Only people who can write in this repository can have something written or changed. Others can say what they think.
 
 A **trial** (`trial-1`) goes the same way as far as the proof, and can't be printed.
 
