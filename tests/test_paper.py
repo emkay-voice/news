@@ -155,11 +155,14 @@ def test_the_writers_own_stories_get_an_issue(tmp_path):
 
     def gh(*args, body=None):
         calls.append((args, body))
+        if args[0].endswith("/issues/31"):
+            return {"title": "The one with the lamp"}
         return [{"title": "Issue 2", "number": 5}] if "milestones" in args[0] else {"number": 31} if body and "title" in body else []
     assert stories.adopt(tmp_path, "issue-2", gh) == ["31"]
     assert "- '31'" in (tmp_path / "_drafts/issue-2.md").read_text() and (tmp_path / "static/img/31-screen.png").exists() and calls[1][1]["milestone"] == 5
     stories.tell("31", "Done", tmp_path, gh)
-    assert calls[-2][1]["body"].startswith(stories.MARK) and "31-screen.png" in calls[-2][1]["body"] and calls[-1][1] == {"body": "Done"}
+    assert calls[-3][1] == {"title": "Lamps (The one with the lamp)"} and stories.named("Lamps", "lamps!") == "Lamps"
+    assert "<!-- idea: The one with the lamp -->" in calls[-2][1]["body"] and calls[-2][1]["body"].startswith(stories.MARK) and "31-screen.png" in calls[-2][1]["body"] and calls[-1][1] == {"body": "Done"}
 
 
 def test_nothing_is_written_when_the_checker_says_no():

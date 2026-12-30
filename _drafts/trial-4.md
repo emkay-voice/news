@@ -10,7 +10,7 @@ icon: ovos-skill-ludo
 color: '#7C2D12'
 written_by: claude-opus-5-6
 photo: trial-4-front.jpg
-article: the-door-is-a-web-page
+article: '36'
 shelf:
 - skill: ovos-skill-adventure
   name: Adventures

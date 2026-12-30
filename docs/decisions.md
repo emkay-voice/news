@@ -23,7 +23,7 @@ built on an engine that has printed for real.
 - **One long article in each issue, *Thinking out loud*:** 800 to 1,200 words about the ideas and values behind Emkay, written with a
   better model than the news. It is built only on what Andreas has said or decided, and it also tells what a choice costs.
   The first ones are written together with him, not by a schedule. No. 1 is
-  [The door is a web page](../articles/the-door-is-a-web-page.md), approved on 23 December.
+  [The door is a web page](../articles/36.md), approved on 23 December.
 - **More often than once a month to begin with:** there is plenty to tell.
 - **Ideas for articles are [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea),** written with
   [a form](https://github.com/emkay-voice/news/issues/new?template=idea.yml). Notes can be added as comments.

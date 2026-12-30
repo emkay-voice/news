@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "emkay-voice/news"
 MARK = "<!-- the story as it is now -->"
+US = {"andlo", "github-actions[bot]"}
 
 
 def find(number, root=ROOT):
@@ -43,7 +44,7 @@ def shown(text, sha):
     say = f"> “{found['say']}”\n\n" if found.get("say") else ""
     first, more = build.layers(body)
     text = "".join(f"\n\n### {name}\n\n{more[name]}" for name in (build.HOW, build.HOOD) if more.get(name))
-    return f"## {head}\n\n{found.get('tag', '')}\n\n{img('screen', 'alt', 240)}{first}\n\n{say}{img('view', 'view_alt', 720)}{text}\n"
+    return f"## {head}\n\n{found.get('tag', '')}\n\n{img('screen', 'alt', 240)}{img('picture', 'alt', 480)}{first}\n\n{say}{img('view', 'view_alt', 720)}{text}\n"
 
 
 def gh(*args, body=None):
@@ -53,13 +54,25 @@ def gh(*args, body=None):
     return json.loads(done.stdout) if done.stdout.strip() else None
 
 
+def named(headline, idea):
+    """The issue's title: the story's own, and what we called it when it was an idea, so that it can still be found."""
+    same = lambda text: re.sub(r"\W+", " ", text).strip().lower()
+    return headline if same(headline) == same(idea) else f"{headline[:180]} ({idea[:70]})"
+
+
 def tell(number, answer="", root=ROOT, ask=gh):
-    """The story in one comment that is kept up to date, and the answer in one of its own, so that somebody is told."""
+    """The story in one comment that is kept up to date, its headline as the issue's title, and the answer in a comment of its own, so that somebody is told."""
     sha = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip() or "main"
     where = f"repos/{REPO}/issues/{number}/comments"
     if path := find(number, root):
-        body = f"{MARK}\n{shown(path.read_text(), sha)}\n---\n*Something to change? Write it here in your own words.*"
-        old = next((c for c in ask(f"{where}?per_page=100") if c["body"].startswith(MARK) and c["user"]["type"] == "Bot"), None)
+        text, issue = path.read_text(), ask(f"repos/{REPO}/issues/{number}")
+        old = next((c for c in ask(f"{where}?per_page=100") if c["body"].startswith(MARK) and c["user"]["login"] in US), None)
+        kept = re.search(r"^<!-- idea: (.*) -->$", old["body"], re.M) if old else None
+        idea = kept[1] if kept else issue["title"].replace("--", "–")
+        title = named(text.split("\n")[0].lstrip("# ").strip(), idea)
+        if title != issue["title"]:
+            ask("-X", "PATCH", f"repos/{REPO}/issues/{number}", body={"title": title})
+        body = f"{MARK}\n<!-- idea: {idea} -->\n{shown(text, sha)}\n---\n*Something to change? Write it here in your own words.*"
         if old:
             ask("-X", "PATCH", f"repos/{REPO}/issues/comments/{old['id']}", body={"body": body})
         else:
