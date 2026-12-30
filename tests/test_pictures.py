@@ -25,10 +25,13 @@ class Page:
 
 class Emkay:
     def __init__(self):
-        self.page, self.heard = Page(), []
+        self.page, self.heard, self.said = Page(), [], []
 
     def say(self, words):
         self.heard.append(words)
+
+    def listen(self, seconds):
+        pass
 
     def tap(self, words):
         return False

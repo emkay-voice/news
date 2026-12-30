@@ -10,6 +10,7 @@ right under the headline (tag, icon and color or picture and alt, wide, say, fac
 "#### Under the hood" are the two deeper layers, folded until somebody opens them. The page begins with a list of what is in it.
 A file in _drafts/ is a proof: built as proof-<name>.html, which nothing links to and search engines are asked to leave out.
 """
+import hashlib
 import json
 import re
 import shutil
@@ -18,6 +19,7 @@ from datetime import date, datetime, timezone
 from email.utils import format_datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 
 import markdown
 import nh3
@@ -96,7 +98,12 @@ def say(found):
     return f'<p class="say">{face(found.get("face", "speaking"))}<span>“{escape(found["say"])}”</span></p>' if found.get("say") else ""
 
 
-def story(number, title, body, before="", post=None):
+def wrong(post, where, title=""):
+    """The link in a proof to an issue that says what to put right, with the place filled in."""
+    return f'{post["fix"]}&title={quote(f"{where}: {title}" if title else f"{where}: ")}&where={quote(where)}'
+
+
+def story(number, title, body, post):
     """One story: its number, a picture, what one can do, and the two deeper layers under it."""
     found, body = meta(body)
     first, more = layers(body)
@@ -114,8 +121,9 @@ def story(number, title, body, before="", post=None):
     view = f'<img class="view" src="{image(found["view"])}" alt="{escape(found.get("view_alt", ""))}" loading="lazy">' if found.get("view") else ""
     name = str(found.get("icon", ""))
     shop = f'<a href="https://store.emkay.ai/?skill={name}">Find it in the store</a> · ' if re.fullmatch(r"ovos-skill-[a-z0-9-]+", name) else ""
+    fix = f' · <a href="{escape(wrong(post, f"{post['slug']}, story {number}", " ".join(title.split())))}">Something wrong here?</a>' if post.get("fix") else ""
     return (f'<article id="s{number}" class="{"" if pic else "broad" if view else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
-            f'<div class="head">{small}<h2>{inline(title)}</h2></div><div class="try">{html(first)}</div>{say(found)}{view}{deep(more)}<p class="up">{shop}<a href="#contents">↑ What is in this issue</a></p></div></article>')
+            f'<div class="head">{small}<h2>{inline(title)}</h2></div><div class="try">{html(first)}</div>{say(found)}{view}{deep(more)}<p class="up">{shop}<a href="#contents">↑ What is in this issue</a>{fix}</p></div></article>')
 
 
 def article(name):
@@ -149,13 +157,13 @@ def content(post):
         head, _, body = part.partition("\n")
         name = head.strip()
         if n == 0 and name != "New this month":
-            stories.append(story(1, name, body))
+            stories.append(story(1, name, body, post))
             listed.append((1, post["title"], "On the front page"))
         elif name == "New this month":
             for text in re.split(r"^### ", body, flags=re.M)[1:]:
                 title, _, inside = text.partition("\n")
                 listed.append((len(stories) + 1, title, meta(inside)[0].get("tag", "")))
-                stories.append(story(len(stories) + 1, title, inside))
+                stories.append(story(len(stories) + 1, title, inside, post))
         elif name.startswith("From OpenVoiceOS"):
             items = "".join(f"<li><h3>{inline(i.partition(chr(10))[0])}</h3>{html(i.partition(chr(10))[2])}</li>" for i in re.split(r"^### ", body, flags=re.M)[1:])
             tail["ovos"] = (f'<section class="band ovos" id="ovos"><div class="in"><div><h2>{name}</h2><p>Emkay is built on OpenVoiceOS. When something gets better there, it gets better here too. These are '
@@ -180,6 +188,14 @@ def content(post):
             + (f'<section class="band quiet" id="more"><div class="in two">{"".join(d for _, d in last)}</div></section>' if last else ""))
 
 
+def fresh(page):
+    """A picture that was changed gets a new address, so nobody sees the old one from their browser's memory."""
+    def mark(m):
+        path = ROOT / "static" / m[2]
+        return f"{m[1]}{m[2]}?{hashlib.sha256(path.read_bytes()).hexdigest()[:8]}" if path.exists() else m[0]
+    return re.sub(r'(src="|url\()(img/[\w.-]+)', mark, page)
+
+
 def page(site, title, body, about="", path="", proof=""):
     full, about = f"{title} – {site['title']}" if title else site["title"], escape(about or site["description"])
     links = " · ".join(f'<a href="{escape(u)}">{escape(n)}</a>' for n, u in site["links"].items())
@@ -188,7 +204,7 @@ def page(site, title, body, about="", path="", proof=""):
 {'<meta name="robots" content="noindex">' if proof else ""}<meta name="description" content="{about}"><link rel="canonical" href="{site['url']}{path}"><link rel="icon" href="icon.png">
 <meta property="og:title" content="{escape(full)}"><meta property="og:description" content="{about}"><meta property="og:url" content="{site['url']}{path}"><meta property="og:image" content="{site['url']}icon.png">
 <link rel="alternate" type="application/rss+xml" title="{escape(site['title'])}" href="feed.xml"><link rel="stylesheet" href="style.css"></head><body>{proof}
-<main>{body}</main>
+<main>{fresh(body)}</main>
 <footer class="band"><div class="in">{face("wink")}<div><h2>That’s it from me!</h2><p>Emkay Out Loud is written by AI from code and data, and read by a human before it comes out.
 Did we get something wrong, or do you have an idea? <a href="{escape(site['tell'])}">Tell us</a>.</p><p><a href="archive.html">Earlier issues</a> · <a href="feed.xml">RSS</a> · {links}</p></div></div></footer>
 <script src="paper.js" defer></script></body></html>
@@ -218,8 +234,10 @@ def build(root=ROOT, out=None):
         paper(p, f"{p['slug']}.html")
     for path in sorted((root / "_drafts").glob("*.md")):
         kind = "Trial: written to try the writer, and never printed" if path.stem.startswith("trial-") else "Proof: not printed yet"
-        by = load(path).get("written_by")
-        paper(load(path), f"proof-{path.stem}.html", f'<p class="proof"><b>{kind}</b>{f" · {escape(by)}" if by else ""} · <a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it on GitHub</a></p>')
+        post = {**load(path), "fix": f"{site['repo']}/issues/new?template=correct.yml"}
+        by = post.get("written_by")
+        paper(post, f"proof-{path.stem}.html", f'<p class="proof"><b>{kind}</b>{f" · {escape(by)}" if by else ""} · <a href="{escape(wrong(post, path.stem))}">Tell the writer what is wrong</a> · '
+              f'<a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it yourself</a></p>')
     if every:
         paper(every[0], "index.html")
     else:

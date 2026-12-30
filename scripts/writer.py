@@ -5,7 +5,7 @@
 Claude picks the stories, writes each in three layers from its README, posts and changes, and in a new conversation checks every
 sentence against the same sources. The script then takes out a layer with a number or a name in code style that its source doesn't have.
 Links, pictures, versions, what to say and quotes are never Claude's own words: it only chooses among those it is given.
-Claude has no tools. out/ gets _drafts/<name>.md, static/img/ and report.md.
+Claude has no tools. out/ gets _drafts/<name>.md, articles/<name>.md, static/img/ and report.md.
 """
 import argparse
 import base64
@@ -58,34 +58,58 @@ def plain(text):
     return " ".join(text.translate(str.maketrans("’‘“”–\u00a0", "''\"\"- ")).split()).lower()
 
 
-def pick(m, ask):
+EMKAY = {"id": "app", "repo": "emkay-voice/emkay", "name": "Emkay", "type": "App", "about": "Emkay itself", "examples": [], "version": "", "icon": "", "new": False,
+         "state": "comes with Emkay", "told": False, "changes": [], "posts": []}       # for an idea that is about no repository of its own
+
+
+def chosen(m, name):
+    """The ideas on the board for this issue. A trial takes those for the next one."""
+    number = int(name.split("-")[1]) if name.startswith("issue-") else m.get("coming")
+    return [i for i in m["ideas"] if i["issue"] == number]
+
+
+def pick(m, ask, ideas, report):
+    ideas = [i for i in ideas if not i["long"]]
+    most = max(STORIES, len(ideas))
     lines = "\n".join(source(r["id"], f"{r['name']} ({r['type']}{', NEW' if r['new'] else ''}; {r['state']}{'; told before' if r['told'] else ''})\n{r['about']}\n"
                              + "\n".join("- " + c["message"].split("\n")[0][:90] for c in r["changes"][:5])) for r in m["repos"])
-    wishes = "\n".join(source(f"i{i['number']}", f"{'CHOSEN FOR THIS ISSUE. ' if i['next'] else ''}{i['title']}\n{i['text'][:700]}") for i in m["ideas"] if not i["long"])
+    wishes = "\n".join(source(f"i{i['number']}", f"{i['title']}{' (THE FRONT PAGE)' if i['top'] else ''}\n{i['text'][:1500]}") for i in ideas)
     posts = "\n".join(source(f"t{n}", f"{p['title']}\n{p['text'][:900]}") for n, p in enumerate(m["posts"], 1))
     fixed = "\n".join(source(f["id"], f"{f['repo']}\n{f['message'][:320]}") for f in m["fixed"])
     ovos = "\n".join(source(o["id"], f"{o['headline']}\n{o['text']}") for o in m["ovos"])
     got = ask(f"This is what happened around Emkay since {m['since']}. Plan the next issue.\n\n"
-              f"stories: the {STORIES} best stories for people who live with Emkay, best first; the first is the front page. Each is one thing a person can do, with the ids of the "
+              f"stories: the {most} best stories for people who live with Emkay, best first; the first is the front page. Each is one thing a person can do, with the ids of the "
               "repositories it is about, the main one first (a skill and its plugins are one story, never two), the t sources it builds on, and an angle in one sentence. The t sources are "
               "what the people behind Emkay found worth telling themselves, so at least half of the stories start from one of those, and the front page does. When many repositories are one "
               "thing for the reader, such as all the teachers, or television and radio, tell about the whole and not about one of them. Mix the stories: home, learning, "
               "play, making things yourself, privacy. Not two of the same kind. A new thing is better than a change. Leave out what does not work in Emkay, what only developers "
-              "of Emkay notice, and what was told before unless something big is new. Ideas marked CHOSEN come first.\n"
+              "of Emkay notice, and what was told before unless something big is new.\n"
+              + ("The i sources are what the editor has chosen for this issue. Each of them is one story, about what it asks for, with its id in idea, and they come before your own. "
+                 "All other stories have an empty idea.\n" if ideas else "Leave idea empty.\n") +
               f"fixed: at most {FIXED} repairs a user would have run into, from the f sources. Something that was wrong and now works; not new features, tests or builds.\n"
               f"ovos: at most {OVOS} of the o sources that matter most to somebody who talks to Emkay.\n"
               f"shelf: {SHELF} NEW skills (type Skill, comes with Emkay or tried and works) that are not in the stories, as different as possible.\n\n"
               + "\n\n".join([lines, wishes, posts, fixed, ovos]) + "\n\nTold in earlier issues:\n" + m["told"][-6000:],
-              shape(stories=many(shape(ids=many(TEXT), posts=many(TEXT), angle=TEXT)), fixed=many(TEXT), ovos=many(TEXT), shelf=many(TEXT)), STYLE)
+              shape(stories=many(shape(idea=TEXT, ids=many(TEXT), posts=many(TEXT), angle=TEXT)), fixed=many(TEXT), ovos=many(TEXT), shelf=many(TEXT)), STYLE)
     repos, used, stories = {r["id"]: r for r in m["repos"]}, set(), []
-    for s in got["stories"]:
+    left = {f"i{i['number']}": i for i in ideas}
+    for s in sorted(got["stories"], key=lambda s: s.get("idea") not in left):
+        idea = left.pop(s.get("idea"), None)
         ids = [i for i in s["ids"] if i in repos and i not in used][:6]
+        if idea and not ids:
+            ids, repos["app"] = ["app"], {**EMKAY}
         if ids and repos[ids[0]]["state"] != "does not work in Emkay":
             used |= set(ids)
             told = [p for n, p in enumerate(m["posts"], 1) if f"t{n}" in s.get("posts", [])][:2]
-            stories.append({"repos": [repos[i] for i in ids], "posts": told, "angle": s["angle"]})
+            if idea:
+                told += [p for p in idea["posts"] if p["url"] not in {t["url"] for t in told}]
+            stories.append({"repos": [repos[i] for i in ids], "posts": told, "angle": s["angle"], "idea": idea})
+        elif idea:
+            left[f"i{idea['number']}"] = idea
+    report += [f"- Chosen, but not told: {i['title']} (#{i['number']})" for i in left.values()]
+    stories.sort(key=lambda s: not (s["idea"] and s["idea"]["top"]))
     known = lambda ids, rows, most: [r for r in rows if r["id"] in ids][:most]
-    return {"stories": stories[:STORIES], "fixed": known(got["fixed"], m["fixed"], FIXED), "ovos": known(got["ovos"], m["ovos"], OVOS),
+    return {"stories": stories[:most], "fixed": known(got["fixed"], m["fixed"], FIXED), "ovos": known(got["ovos"], m["ovos"], OVOS),
             "shelf": [r for r in known(got["shelf"], m["repos"], 20) if r["id"] not in used and r["new"] and r["examples"] and "orks" in r["state"] + ("works" if r["state"].startswith("comes") else "")
                       and "does not" not in r["state"]][:SHELF]}
 
@@ -112,6 +136,8 @@ def gather(story, m, look=get):
         parts.append(f"{r['name']} – {r['repo']} {r['version']}{'' if 'own test' in r['state'] else ' – ' + r['state']}\n{r['about']}\n\nREADME:\n{text[:9000 if n == 0 else 3000]}\n\nCHANGES:\n"
                      + "\n\n".join(c["message"][:700] for c in r["changes"][:8]) + "".join(f"\n\nPOST: {p['title']}\n{p['text'][:4000]}" for p in r["posts"][:1 if n else 2]))
     parts += [f"POST: {p['title']}\n{p['text']}" for p in story.get("posts", []) if not any(p in r["posts"] for r in story["repos"])]
+    if story.get("idea"):
+        parts.insert(0, f"WHAT THE EDITOR WANTS TOLD: {story['idea']['title']}\n{story['idea']['text']}")
     say = list(dict.fromkeys(s for n, r in enumerate(story["repos"]) for s in sayings(r, r["readme"])[:20 if n == 0 else 6]))
     return {**story, "key": main["id"], "say": say, "source": "\n\n==========\n\n".join(parts)}
 
@@ -215,13 +241,39 @@ def small(m, plan, ask, report):
     return fixed, (said, words) if said and words else None
 
 
+ESSAY = """Write the long article for "Thinking out loud", 800 to 1,200 words, about the idea behind something in Emkay and not about how to use it.
+Start with something small that one can see: a kitchen, a drawer, a child with a question. Have one thought, follow it, and let every part carry it on. Say too what is not so good or not
+done yet. The end comes back to where it began, without a summary. Short sentences, short paragraphs, no lists.
+It is the editor's article and he corrects it. Write "I" only for what he says himself in the first source, and never make up a memory, a feeling or a person for him; otherwise "we" or "you".
+title: at most seven words, no question. about: one sentence. first: the beginning, without a headline. parts: three to five, each with a short headline."""
+
+
+def essay(idea, ask, look, report):
+    """A long article from an idea, checked like a story: the text of a file in articles/."""
+    src = "\n\n==========\n\n".join([f"{idea['title']}\n{idea['text']}", *(f"POST: {p['title']}\n{p['text']}" for p in idea["posts"]), *(f"{r}\n{readme(r, look)[:9000]}" for r in idea["repos"][:4])])
+    form = shape(title=TEXT, about=TEXT, first=TEXT, parts=many(shape(heading=TEXT, text=TEXT)))
+    made = ask(ESSAY + "\n\n" + source("words", WORDS) + "\n\n" + source("idea", src), form, STYLE)
+    seen = ask("You are the fact checker of this article. You did not write it. Take out or correct every sentence that says a fact about Emkay, OpenVoiceOS or the editor that the source doesn't say, and "
+               "every memory or feeling he hasn't told himself. A thought, a comparison or an everyday picture may stand. Otherwise give it back word for word.\n\n" + source("words", WORDS) + "\n\n"
+               + source("idea", src) + "\n\n" + json.dumps(made, ensure_ascii=False), form, STYLE)
+    for part in [seen, *seen["parts"]]:
+        for key in ("title", "about", "first", "heading", "text"):
+            if key in part and (bad := unproven(part[key], src + WORDS)):
+                report.append(f"- **{seen['title']}**, look at this: not in the source: {', '.join(bad)}")
+                part[key] = re.sub(r"https?:\S+|^#+ *", "", part[key], flags=re.M)
+    one = lambda text: " ".join(text.split()).strip("#* ")
+    return f"# {one(seen['title'])}\n\n*{one(seen['about'])}*\n\n{seen['first'].strip()}\n\n" + "\n\n".join(f"## {one(p['heading'])}\n\n{p['text'].strip()}" for p in seen["parts"]) + "\n"
+
+
 def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
-    """(the draft as text, {skill: its icon} for those it shows, report)."""
-    report, plan = [], pick(m, ask)
+    """(the draft as text, {skill: its icon} for those it shows, report, its long article when one was written)."""
+    report, ideas = [], chosen(m, name)
+    plan = pick(m, ask, ideas, report)
     stories = [t for n, s in enumerate(plan["stories"]) if (t := tell(gather(s, m, look), n == 0, ask, report))]
     if not stories:
-        return "", {}, ["Nothing was left after the check.", *report]
+        return "", {}, ["Nothing was left after the check.", *report], ""
     front = photograph(stories, name, ask, report) if photograph else ""
+    article = ""
     fixed, quote = small(m, plan, ask, report)
     lead, rest = stories[0], stories[1:]
     hello = ask("Emkay says hello on the front page, in its own voice, as “I”. One or two sentences, at most 28 words, starting with “Hi, I’m Emkay.” and naming two things from "
@@ -234,8 +286,11 @@ def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
     if number := re.fullmatch(r"issue-(\d+)", name):
         head["number"] = f"Issue {number[1]}"
     printed = "".join(p.read_text() for p in (root / "_posts").glob("*.md"))
-    if essay := next((p.stem for p in sorted((root / "articles").glob("*.md")) if f"article: {p.stem}" not in printed), ""):
-        head["article"] = essay
+    if long := next((i for i in ideas if i["long"]), None):
+        article = essay(long, ask, look, report)
+        head["article"] = name
+    elif ready := next((p.stem for p in sorted((root / "articles").glob("*.md")) if not re.fullmatch(r"(issue|trial)-\d+", p.stem) and f"article: {p.stem}" not in printed), ""):
+        head["article"] = ready
     if plan["shelf"]:
         head["shelf"] = [{"skill": r["repo"].split("/")[1], "name": r["name"], "say": r["examples"][0]} for r in plan["shelf"]]
     parts = [teaser(lead["try"]), f"## {lead['headline']}\n" + block(lead, True)]
@@ -248,7 +303,7 @@ def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
     if fixed:
         parts.append("## Fixed\n\n" + "\n".join(fixed))
     icons = {r["repo"].split("/")[1]: r.get("icon", "") for r in [lead["repos"][0], *(s["repos"][0] for s in rest), *plan["shelf"]]}
-    return "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", icons, report
+    return "---\n" + yaml.safe_dump(head, allow_unicode=True, sort_keys=False, width=1000) + "---\n\n" + "\n\n".join(parts) + "\n", icons, report, article
 
 
 def main(argv=None):
@@ -261,11 +316,14 @@ def main(argv=None):
         raise SystemExit(f"Not a draft's name: {given.name}")
     m, out = json.loads(Path(given.material).read_text()), Path(given.out)
     from pictures import take
-    text, icons, report = draft(m, given.name, photograph=lambda stories, *more: take(stories, out / "static/img", *more))
+    text, icons, report, article = draft(m, given.name, photograph=lambda stories, *more: take(stories, out / "static/img", *more))
     (out / "_drafts").mkdir(parents=True, exist_ok=True)
     (out / "static/img").mkdir(parents=True, exist_ok=True)
     if text:
         (out / "_drafts" / f"{given.name}.md").write_text(text)
+        if article:
+            (out / "articles").mkdir(exist_ok=True)
+            (out / "articles" / f"{given.name}.md").write_text(article)
         for icon, url in icons.items():
             if not (ROOT / f"static/img/{icon}.png").exists():
                 try:

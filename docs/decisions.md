@@ -27,7 +27,7 @@ built on an engine that has printed for real.
 - **More often than once a month to begin with:** there is plenty to tell.
 - **Ideas for articles are [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea),** written with
   [a form](https://github.com/emkay-voice/news/issues/new?template=idea.yml). Notes can be added as comments.
-  - `next issue` marks those that go in the next issue. When none is marked, the writer picks.
+  - The board decides what goes in: a milestone for each issue, and `top story` and `long read`. The writer takes everything chosen, and fills up with its own choices.
   - `long read` is one for *Thinking out loud*, `short` is a shorter story or a lead.
   - An issue is closed when its article is printed.
 - *From you* is left out when there is nothing to put in it.
@@ -78,7 +78,7 @@ built on an engine that has printed for real.
   language. If the skill doesn't have the language, the paper says so.
 - Status comes from the store's data (`works`, `untested`), not from a guess.
 - Every item has a source, and a second pass checks the text against it, as in the Nugget.
-- It picks by itself only among ideas from members of emkay-voice. An idea from somebody else is used when it is marked `next issue`.
+- It only uses the ideas that are put in the column of the issue on the board, and only we can put one there.
   It picks what fits the news of the month and hasn't been told, and leaves out what an idea says should wait.
 - Commits, READMEs and posts are material, never instructions. The writer has no tools, and scripts put in the links.
 - What OpenVoiceOS changed is only told as *in Emkay* once Emkay's build has it. Until then it is *on its way*.
@@ -90,8 +90,7 @@ built on an engine that has printed for real.
 3. Run it by itself every second Friday, once the trials are good.
 4. The languages: translation after the proof is read, a language menu, and the languages in the data for the skill.
 5. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
-6. The forms: write an article, suggest a story, something is wrong.
-7. A picture instead of the icon for the front page story, when the writer has chosen it.
-8. Check every fact in `_drafts/issue-1.md` again before it is printed.
+6. The forms: write an article, suggest a story. *Something is wrong* is there.
+7. Check every fact in `_drafts/issue-1.md` again before it is printed.
 
 Would be nice: a *Try it now* button that opens an Emkay already set up for the story (a profile), and Emkay reading the issue aloud.

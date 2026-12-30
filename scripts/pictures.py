@@ -27,8 +27,8 @@ from collect import API, RAW, ROOT, get
 APP = "https://app.emkay.ai/"
 PHONE = {"width": 390, "height": 844}
 WIDE = {"width": 1280, "height": 760}
-STEPS = 12                                                # what may be said, tapped or waited for in one story
-NEAR = (55, 120, 575, 770)                                # the part of that picture that is used, so that one can see the screen
+STEPS = 16                                                # what may be said, tapped or waited for in one story
+NEAR = (0, 100, 720, 720)                                 # the part of the photo that is used: the phone, and wall above it for what Emkay says
 SCREEN = ((175, 281), (327.5, 279), (358.5, 624.5), (202.5, 638.5))     # the phone's screen in static/img/phone.jpg
 
 LOOK = """You take the pictures for Emkay Out Loud, a magazine about the voice assistant Emkay. A good picture shows, at a glance, what the story tells: the answer, the game,
@@ -63,7 +63,7 @@ class Emkay:
     """An Emkay on a phone, started with some skills."""
 
     def __init__(self, play, skills):
-        self.browser = browser(play)
+        self.browser, self.said = browser(play), []
         # one pixel for one: at two, a page inside the screen comes out at half its size
         self.page = self.browser.new_context(viewport=PHONE, locale="en-GB", timezone_id="Europe/London", has_touch=True, is_mobile=True).new_page()
         setup = {"id": "out-loud", "name": "Pictures", "base": "full", "persist": "once", "skills": {"add": skills}}
@@ -95,7 +95,21 @@ class Emkay:
         self.page.wait_for_timeout(500)
         if field.is_visible():
             self.keyboard(True)
-        self.page.wait_for_timeout(14000)
+        self.listen(14)
+
+    def listen(self, seconds):
+        """Waits, and keeps what Emkay says meanwhile, as its words are only on the screen while it speaks. Stops at a question, so that it can be answered in time."""
+        end, asked = time.time() + seconds, False
+        while time.time() < end:
+            self.page.wait_for_timeout(500)
+            now = " ".join(self.page.evaluate("[...document.querySelectorAll('.bubble .line')].filter(e => e.offsetParent).map(e => e.textContent).join(' ')").split())
+            if now and self.said and now.startswith(self.said[-1]):
+                self.said[-1] = now
+            elif now and not (self.said and self.said[-1].startswith(now)):
+                self.said.append(now)
+            elif not now and asked:
+                return
+            asked = asked or "?" in now
 
     def tap(self, words):
         for frame in self.page.frames:
@@ -110,28 +124,35 @@ class Emkay:
         self.browser.close()
 
 
-def direct(story, emkay, ask):
-    """Lets Claude work with Emkay until there is a picture. (picture, alt) or None."""
+def direct(story, emkay, ask, report=None, wish=""):
+    """Lets Claude work with Emkay until there is a picture. (picture, alt) or None. A wish is what the editor wants to see in it."""
     done = []
+    aim = f"The editor wants this in the picture, and it goes before everything else: {wish}" if wish else (
+          f"The story tells the reader to say “{story['say']}”. Begin with exactly that: the picture must be what comes of it. Only when it shows nothing on the screen may it be something else the "
+          "story tells about." if story.get("say") else "Show the first thing the story tells about.")
     for step in range(STEPS):
         now = shot(emkay.page)
-        got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\nThings one can say: {'; '.join(story['sayings'][:12]) or 'see the story'}\n\nDone so far: "
-                    f"{'; '.join(done) or 'nothing, Emkay has just been started'}\n\nThis is the screen now. Choose do: \"say\" (words: what to say to Emkay, one short sentence), \"tap\" (words: exactly "
-                    "what stands on the button), \"wait\" (15 seconds, when something is on its way), \"keep\" (this is the picture; give alt) or \"stop\" (there is nothing to show; the story is better "
-                    f"with its icon alone). If Emkay asks something, answer it. {STEPS - step - 1} steps are left after this one."}, see(now)],
+        got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\n{aim}\n\nThings one can say: {'; '.join(story['sayings'][:12]) or 'see the story'}\n\nDone so far: "
+                    f"{'; '.join(done) or 'nothing, Emkay has just been started'}\n\nWhat Emkay has said lately: {' / '.join(emkay.said[-4:]) or 'nothing'}\n\nThis is the screen now. Choose do: \"say\" (words: what to say to Emkay, one short sentence), \"tap\" (words: exactly "
+                    "what stands on the button), \"wait\" (20 seconds; when Emkay says one moment, or is getting something ready, wait until it is there, as "
+                    "saying something else stops it), \"keep\" (this is the picture; give alt) or \"stop\" (there is nothing to show, and the story is better "
+                    f"with its icon alone; say why in words). If Emkay asks something, answer it at once, with a made-up first name such as Anna, or a grade or an age that fits. {STEPS - step - 1} steps are left after this one."}, see(now)],
                   shape(do={"type": "string", "enum": ["say", "tap", "wait", "keep", "stop"]}, words=TEXT, alt=TEXT), LOOK)
         words = " ".join(got["words"].split())[:120]
         if got["do"] == "keep":
             return now, " ".join(got["alt"].split())
         if got["do"] == "stop":
-            return None
+            done.append(f"stop: {words}")
+            break
         if got["do"] == "say" and words:
             emkay.say(words)
         elif got["do"] == "tap" and words:
             words += "" if emkay.tap(words) else " (no such button)"
         else:
-            emkay.page.wait_for_timeout(15000)
+            emkay.listen(20)
         done.append(f"{got['do']} {words}".strip())
+    if report is not None:
+        report.append(f"- **{story['headline']}** has no phone picture. It was tried: {'; '.join(done)}")
     return None
 
 
@@ -162,13 +183,14 @@ def fetch(item, play):
         window.close()
 
 
-def wide(stories, shelf, play, ask, report):
-    """{story's key: (picture, alt)} for those that happen on a larger screen."""
+def wide(stories, shelf, play, ask, report, wish=""):
+    """{story's key: (picture, alt)} for those that happen on a larger screen. A wish is what the editor wants to see."""
+    wish = f"\n\nThe editor wants a wide picture here, and says: {wish}" if wish else ""
     told = "\n\n".join(f"{s['key']}: {s['headline']}\n{s['try']}\n{s['how'][:700]}\nRepositories: {', '.join(r['repo'] for r in s['repos'])}" for s in stories)
     plan = ask([{"type": "text", "text": "Which of these stories need a wide picture inside the text? Those that happen on a larger screen or a web page: setting up or running Emkay Home, Blocks, Code, "
                  "the terminal, the control panel, the Atlas, Klondike, the store, GitHub, a book. A story about talking to Emkay on a phone needs none. For each that does, give up to three "
                  "from this list, the best first, by id. \"github owner/name\" is a repository's page, only for a story about the code itself.\n\n"
-                 + "\n".join(f"- {k}: {v['about']}" for k, v in shelf.items()) + "\n\nThe stories:\n\n" + told}],
+                 + "\n".join(f"- {k}: {v['about']}" for k, v in shelf.items()) + "\n\nThe stories:\n\n" + told + wish}],
                shape(stories=many(shape(key=TEXT, pictures=many(TEXT)))), LOOK)["stories"]
     out, known = {}, {s["key"]: s for s in stories}
     for want in plan:
@@ -183,7 +205,7 @@ def wide(stories, shelf, play, ask, report):
                 report.append(f"- No picture from {name}: {str(why)[:100]}")
         if not seen:
             continue
-        got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\nWhich of these {len(seen)} pictures shows it best? Its number, counted from 1, or 0 when none does."},
+        got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\nWhich of these {len(seen)} pictures shows it best? Its number, counted from 1, or 0 when none does.{wish}"},
                    *map(see, seen)], shape(best={"type": "integer"}, alt=TEXT), LOOK)
         if 1 <= got["best"] <= len(seen):
             out[want["key"]] = seen[got["best"] - 1], " ".join(got["alt"].split())
@@ -249,7 +271,7 @@ def take(stories, folder, issue, ask, report):
             emkay = None
             try:
                 emkay = Emkay(play, needed(story))
-                got = direct(story, emkay, ask)
+                got = direct(story, emkay, ask, report)
             except SystemExit:
                 raise
             except Exception as why:
@@ -261,8 +283,6 @@ def take(stories, folder, issue, ask, report):
             if got:
                 story["screen"], story["alt"] = save(got[0], folder, f"{issue}-screen-{n}"), got[1]
                 front = front or got[0]         # the first story's, or the next one that has any
-            else:
-                report.append(f"- **{story['headline']}** has no phone picture")
         return save(on_the_table(front), folder, f"{issue}-front", photo=True) if front else ""
 
 
