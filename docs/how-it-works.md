@@ -28,7 +28,8 @@ Every story has an issue here with the label `idea`, from the first thought unti
 Drag the cards. emkay-voice/design (`tools/out_loud.py`) carries the board over to milestones, which is what the writer and the pages read, and
 [this-issue.html](https://emkay.ai/news/this-issue.html) and [next-issue.html](https://emkay.ai/news/next-issue.html) are printed again. They show the two columns as they are, and which stories have no text yet.
 What stands on this-issue.html is what is printed. The writer takes everything under This issue and
-fills up with its own choices, which get an issue each. In a trial they don't. A trial takes what is under This issue.
+fills up with its own choices, which get an issue each. It does so by itself about a week before the day of the milestone, or when it is asked to in
+[Actions → Write an issue](https://github.com/emkay-voice/news/actions/workflows/write.yml) with a name such as `issue-2`. In a trial they get no issue. A trial takes what is under This issue.
 
 What kind of story it is, is a label:
 
@@ -67,7 +68,10 @@ When the English is right, *This issue* is translated, with labels on the issue 
 2. **`translate`** the day before it is printed. All the other languages go off together, which costs half and takes from some minutes to a few hours. The issue tells when they are there.
 3. **`publish now`** prints it. When something isn't translated, it says so first, and prints when the label is put on once more.
 
-It can also be done by hand: in [Actions → Translate the paper](https://github.com/emkay-voice/news/actions/workflows/translate.yml), press **Run workflow** and write the languages, such as `da`, `da de fr`, or
+When it is printed, Next issue moves up and becomes This issue, the stories' issues are closed, and their cards go to Printed. A few minutes later **`scripts/announce.py`** makes one post about the
+issue in [Announcements](https://github.com/emkay-voice/emkay/discussions/categories/announcements), with a line for each story. It also holds what Emkay answers to *What's new in Emkay?*, in every language the paper is in.
+
+The translation can also be done by hand: in [Actions → Translate the paper](https://github.com/emkay-voice/news/actions/workflows/translate.yml), press **Run workflow** and write the languages, such as `da`, `da de fr`, or
 `all`. Afterwards there is a language menu on the page, and each language has its own: `this-issue.da.html`.
 
 - `translations/<code>.json` has every English text with the translated one beside it. Only what isn't there is translated, so when a story is corrected, run it again: it costs that story and no more. Until then the corrected

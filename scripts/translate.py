@@ -20,6 +20,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+import announce
 import build
 import spoken
 from claude import TEXT, claude, many, shape, source, together
@@ -27,7 +28,7 @@ from writer import price
 
 ROOT = Path(__file__).resolve().parent.parent
 AT_ONCE = 9000       # characters of English in one question
-ALWAYS = [*build.NAMES, "1 minute", "{n} minutes"]
+ALWAYS = [*build.NAMES, "1 minute", "{n} minutes", announce.OUT]
 
 STYLE = """You translate Emkay Out Loud, the magazine about Emkay, from English to {say}
 Emkay is a free voice assistant with a face, for families, curious people and programmers. The magazine is warm, plain and short, spoken to the reader. Translate the meaning, and

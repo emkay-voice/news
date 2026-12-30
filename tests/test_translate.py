@@ -3,14 +3,17 @@ import json
 import re
 import sys
 import tarfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import announce  # noqa: E402
 import build  # noqa: E402
 import claude  # noqa: E402
 import correct  # noqa: E402
+import due  # noqa: E402
 import translate  # noqa: E402
 
 STORY = """### Maths out loud
@@ -158,3 +161,36 @@ def test_a_batch(monkeypatch):
     got = claude.answers([("one", {}, "s"), ("two", {}, "s")], 9e9 + 1e9, 0)
     assert got[0] == {"a": 1} and str(got[1]) == "errored" and claude.halved == [10, 4]
     assert [q["custom_id"] for q in asked[0]["requests"]] == ["q0", "q1"]
+
+
+def test_the_issue_is_announced(tmp_path):
+    made(tmp_path)
+    (tmp_path / "_drafts/issue-1.md").rename(tmp_path / "_posts/2027-01-01-issue-1.md")
+    path = tmp_path / "_posts/2027-01-01-issue-1.md"
+    path.write_text(path.read_text().replace("## From you", "## Maths out loud\n" + STORY.split("\n", 1)[1] + "\n## From you").replace("stories: ['7']", "title: Maths out loud"))
+    sent, there = [], {"id": "R", "discussionCategories": {"nodes": [{"id": "A", "name": "Announcements"}]}, "discussions": {"nodes": []}}
+
+    def github(query, **values):
+        if not values:
+            return {"repository": there}
+        sent.append(values)
+        return {"createDiscussion": {"discussion": {"url": "https://x"}}}
+    assert announce.main("issue-1", root=tmp_path, ask=github, there=lambda url: True) == "https://x"
+    assert sent[0]["c"] == "A" and sent[0]["t"] == "Emkay Out Loud, issue 1: Maths out loud"
+    assert "2027-01-01-issue-1.html#s1)** – Ask for maths." in sent[0]["b"] and "Read it in English or Dansk." in sent[0]["b"]
+    hidden = sent[0]["b"].split("<!-- emkay")[1]
+    assert f"\nen: {announce.OUT} Maths out loud." in hidden and f"\nda: DA {announce.OUT} DA Maths out loud." in hidden and "\ntitle.da: Emkay Out Loud: DA Maths" in hidden and "\nfr:" not in hidden
+    there["discussions"]["nodes"].append({"title": sent[0]["t"], "url": "https://x"})
+    announce.main("issue-1", root=tmp_path, ask=github, there=lambda url: True)
+    assert len(sent) == 1
+
+
+def test_the_writer_starts_a_week_before(tmp_path):
+    (tmp_path / "_drafts").mkdir()
+    stones = [{"title": "Issue 3", "due_on": "2027-02-05T00:00:00Z"}, {"title": "Issue 2", "due_on": "2027-01-22T00:00:00Z"}]
+    look = lambda url: stones if "milestones" in url else []
+    day = lambda d: datetime(2027, 1, d, 5, tzinfo=timezone.utc)
+    assert due.due(look, tmp_path, day(10)) == "" and due.due(look, tmp_path, day(15)) == "issue-2"
+    (tmp_path / "_drafts/issue-2.md").write_text("x")
+    assert due.due(look, tmp_path, day(15)) == ""
+
