@@ -7,7 +7,7 @@ stories:
 - '34'
 - '35'
 - '18'
-date: 2027-01-08
+date: 2027-01-01
 number: Issue 1
 month: January 2027
 news_from: 2026-12-01

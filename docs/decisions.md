@@ -41,7 +41,7 @@ built on an engine that has printed for real.
   from each skill's own texts, and left out where the skill doesn't have the language.
 - **A skill that reads it aloud** and shows the pictures comes after the translation, and before issue 1. It can be installed in every language: each issue's data says which languages
   it is in, and in others the skill says so and offers English.
-- If it can't all be ready by 8 January, the date moves. The translation isn't skipped.
+- If it can't all be ready by 1 January, the date moves. The translation isn't skipped.
 
 ## After the first trial, 30 December
 
@@ -64,9 +64,9 @@ built on an engine that has printed for real.
 
 - Emkay's part is small: a hello, the face beside what to say, and a goodbye. The stories are told neutrally and say what doesn't
   work yet.
-- **Every second Friday** to begin with: 8 January, 22 January, 5 February. Once a month when the list gets short.
+- **Every second Friday** to begin with: 22 January, 5 February. The first one comes a week early, on 1 January. Once a month when the list gets short.
   With a proof to read before it is printed.
-- **Issue 1 on Friday 8 January 2027.** Lead: *Got a new phone for Christmas? Give the old one a new life.*
+- **Issue 1 on Friday 1 January 2027.** Lead: *Got a new phone for Christmas? Give the old one a new life.*
 - **Address:** emkay.ai/news.
 - It takes the place of the *What's new* posts in Discussions, and gives "What's new in Emkay?" its answer.
 - No news on emkay.ai's front page to begin with. A link at the bottom is enough.
