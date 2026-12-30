@@ -12,13 +12,16 @@ import yaml
 import build
 
 
-def print_draft(name, root=Path("."), today=None):
+def print_draft(name, root=Path("."), today=None, plan=()):
     """(the post, the numbers of its stories)"""
     if not re.fullmatch(r"issue-\d+", name):
         raise SystemExit(f"Only an issue can be printed, not {name}")
     today = today or datetime.now(timezone.utc).date().isoformat()
     draft = root / "_drafts" / f"{name}.md"
-    front, whole = yaml.safe_load(draft.read_text().split("---\n", 2)[1]), build.load(draft)
+    chosen = next((p["chosen"] for p in plan if p["name"] == name and p["chosen"]["stories"]), None)
+    front, whole = yaml.safe_load(draft.read_text().split("---\n", 2)[1]), build.load(draft, chosen)
+    if chosen:
+        front = {**{k: v for k, v in front.items() if k not in ("stories", "egg", "article")}, **chosen, "photo": whole["photo"]}
     used = [str(i) for i in [*front.pop("stories", []), *front.pop("egg", []), front.get("article", "")]]
     front = {**{k: whole[k] for k in ("title", "excerpt", "icon", "color", "big") if whole.get(k)}, **front, "date": today}
     post = root / "_posts" / f"{today}-{name}.md"
@@ -28,4 +31,4 @@ def print_draft(name, root=Path("."), today=None):
 
 
 if __name__ == "__main__":
-    print(*print_draft(sys.argv[1])[1])
+    print(*print_draft(sys.argv[1], plan=build.planned())[1])         # what is printed is what stands under This issue

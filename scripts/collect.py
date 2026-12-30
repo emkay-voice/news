@@ -119,20 +119,26 @@ def idea(i, ask=get):
             "repos": list(dict.fromkeys(re.findall(r"github\.com/(emkay-voice/[\w.-]*\w)", text))), "posts": linked(text, ask)}
 
 
-def ideas(ask=get):
-    """(the ideas, the number of the issue that is next). Which issue an idea goes in is its milestone, "Issue 2", and the milestone's description says
+def board(ask=get):
+    """([(issue number, idea as GitHub has it)] in the board's order, the number of This issue). Which issue an idea goes in is its milestone, "Issue 2", and the milestone's description says
     in which order they stand on the board: "Order: 12 7 15". Only we can set a milestone, so an idea from somebody else is not used before one of us has read it."""
+    found = ask(f"{API}repos/emkay-voice/news/issues?state=open&labels=idea&per_page=100")
+    stones = ask(f"{API}repos/emkay-voice/news/milestones?state=open&per_page=100")
+    numbered = lambda title: int(m[1]) if (m := re.fullmatch(r"Issue (\d+)", title or "")) else 0
+    order = [int(n) for m in stones for line in re.findall(r"Order: ([\d ]+)", m.get("description") or "") for n in line.split()]
+    out = [(n, i) for i in found if (n := numbered((i.get("milestone") or {}).get("title")))]
+    out.sort(key=lambda row: (order.index(row[1]["number"]) if row[1]["number"] in order else len(order), row[1]["number"]))
+    return out, min(filter(None, (numbered(m["title"]) for m in stones)), default=0)
+
+
+def ideas(ask=get):
+    """(the ideas on the board with all the writer may use, the number of This issue)"""
     try:
-        found = ask(f"{API}repos/emkay-voice/news/issues?state=open&labels=idea&per_page=100")
-        stones = ask(f"{API}repos/emkay-voice/news/milestones?state=open&per_page=100")
+        rows, coming = board(ask)
     except (OSError, ValueError) as why:
         print("ideas not read:", why, file=sys.stderr)
         return [], 0
-    numbered = lambda title: int(m[1]) if (m := re.fullmatch(r"Issue (\d+)", title or "")) else 0
-    order = [int(n) for m in stones for line in re.findall(r"Order: ([\d ]+)", m.get("description") or "") for n in line.split()]
-    out = [{**idea(i, ask), "issue": n} for i in found if (n := numbered((i.get("milestone") or {}).get("title")))]
-    out.sort(key=lambda i: (order.index(i["number"]) if i["number"] in order else len(order), i["number"]))
-    return out, min(filter(None, (numbered(m["title"]) for m in stones)), default=0)
+    return [{**idea(i, ask), "issue": n} for n, i in rows], coming
 
 
 RELEASES = "OpenVoiceOS/ovos-releases"

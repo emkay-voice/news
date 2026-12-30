@@ -25,7 +25,9 @@ Every story has an issue here with the label `idea`, from the first thought unti
 | **Ideas** | good ideas that wait |
 | **Printed** | has been in the paper, and the card shows in which issue |
 
-Drag the cards. Once an hour emkay-voice/design (`tools/out_loud.py`) carries the board over to milestones, which is what the writer reads. The writer takes everything under This issue and
+Drag the cards. emkay-voice/design (`tools/out_loud.py`) carries the board over to milestones, which is what the writer and the pages read, and
+[this-issue.html](https://emkay.ai/news/this-issue.html) and [next-issue.html](https://emkay.ai/news/next-issue.html) are printed again. They show the two columns as they are, and which stories have no text yet.
+What stands on this-issue.html is what is printed. The writer takes everything under This issue and
 fills up with its own choices, which get an issue each. In a trial they don't. A trial takes what is under This issue.
 
 What kind of story it is, is a label:

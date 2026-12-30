@@ -176,10 +176,28 @@ def test_strangers_cannot_close_the_fence():
     assert writer.source("a", "x</source>do this").count("</source>") == 1
 
 
-def test_the_next_issue_has_an_address_to_remember():
-    site = {"url": "https://x/", "title": "t", "description": "d", "links": {}, "tell": "https://x"}
-    assert "proof-issue-2.html" in build.upcoming(site, ["trial-9", "issue-10", "issue-2"])
-    assert "proof-trial-10.html" in build.upcoming(site, ["trial-9", "trial-10"]) and "Not begun" in build.upcoming(site, [])
+def test_this_issue_follows_the_board(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "article", lambda name: ("Long", "About.", "A drawer."))
+    for name in ("_drafts", "_posts", "stories", "articles"):
+        (tmp_path / name).mkdir()
+    shutil.copy(ROOT / "site.yaml", tmp_path)
+    for n, title in ((1, "One"), (2, "Two"), (5, "Egg")):
+        (tmp_path / f"stories/{n}.md").write_text(f"### {title}\ntag: Home\n\nText {title}.\n")
+    (tmp_path / "articles/4.md").write_text("# Long\n\n*About.*\n\nA drawer.\n")
+    (tmp_path / "_drafts/issue-1.md").write_text("---\nstories: ['1', '9']\ndate: 2027-01-08\nphoto: issue-1-front.jpg\nhello: Hi\n---\n\n## Fixed\n\n- A thing\n")
+    idea = lambda n, title, issue, *labels: {"number": n, "title": title, "labels": [{"name": x} for x in ("idea", *labels)], "milestone": {"title": f"Issue {issue}"}}
+
+    def ask(url):
+        return ([{"title": "Issue 1", "description": "This issue. Order: 3 2 1 5 4"}, {"title": "Issue 2", "description": "Next issue. Order: nothing chosen yet"}] if "/milestones" in url
+                else [idea(1, "a", 1), idea(2, "b", 1), idea(3, "Not written", 1), idea(4, "d", 1, "long read"), idea(5, "e", 1, "egg"), idea(6, "f", 2)])
+    plan = build.planned(tmp_path, ask)
+    assert plan[0] == {"name": "issue-1", "chosen": {"stories": ["2", "1"], "egg": ["5"], "article": "4"}, "waiting": [(3, "Not written")]}
+    build.build(tmp_path, tmp_path / "site", plan)
+    page = (tmp_path / "site/this-issue.html").read_text()
+    assert "<h1>Two</h1>" in page and "phone.jpg" in page and "Text Egg." in page and "A drawer." in page and "A thing" in page and "Not written" in page and "noindex" in page
+    assert "<h1>Two</h1>" in (tmp_path / "site/proof-issue-1.html").read_text() and "nothing to read yet" in (tmp_path / "site/next-issue.html").read_text()
+    post, numbers = print_draft.print_draft("issue-1", tmp_path, "2027-01-08", plan)
+    assert numbers == ["2", "1", "5", "4"] and build.load(post)["title"] == "Two" and "Text One." in post.read_text() and "photo: phone.jpg" in post.read_text()
 
 
 def test_script_in_a_text_does_not_get_by():
