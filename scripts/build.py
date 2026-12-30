@@ -141,17 +141,18 @@ def story(number, title, body, post):
         pic = f'<img class="screen" src="{image(found["screen"])}" alt="{escape(found.get("alt", ""))}" width="390" height="844" loading="lazy">'
     elif found.get("picture"):
         pic = f'<img class="big" src="{image(found["picture"])}" alt="{escape(found.get("alt", ""))}" loading="lazy">'
-    elif found.get("icon") and not found.get("view"):
+    elif found.get("icon"):
         pic = f'<img src="{icon(found["icon"])}" alt="" width="192" height="192" loading="lazy">'
     else:
         pic = ""
     # the icon stands by the headline when a picture has taken its place: it is what one looks for in the store
-    small = f'<img class="mark" src="{icon(found["icon"])}" alt="" width="64" height="64">' if found.get("icon") and (found.get("screen") or found.get("picture") or found.get("view")) else ""
-    view = f'<img class="view" src="{image(found["view"])}" alt="{escape(found.get("view_alt", ""))}" loading="lazy">' if found.get("view") else ""
+    small = f'<img class="mark" src="{icon(found["icon"])}" alt="" width="64" height="64">' if found.get("icon") and (found.get("screen") or found.get("picture")) else ""
+    # never wider than the text; a click shows it as large as it is
+    view = f'<a class="view" href="{image(found["view"])}"><img src="{image(found["view"])}" alt="{escape(found.get("view_alt", ""))}" loading="lazy"></a>' if found.get("view") else ""
     name = str(found.get("icon", ""))
     shop = f'<a href="https://store.emkay.ai/?skill={name}">Find it in the store</a> · ' if re.fullmatch(r"ovos-skill-[a-z0-9-]+", name) else ""
     fix = f' · <a href="{escape(wrong(post, f"{post['slug']}, story {number}", " ".join(title.split())))}">Something wrong here?</a>' if post.get("fix") else ""
-    return (f'<article id="s{number}" class="{"" if pic else "broad" if view else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
+    return (f'<article id="s{number}" class="{"" if pic else "bare"}"><div class="pic">{pic}</div><div class="txt"><p class="tag">{number}{f" · {escape(found["tag"])}" if found.get("tag") else ""}</p>'
             f'<div class="head">{small}<h2>{inline(title)}</h2></div><div class="try">{html(first)}</div>{say(found)}{view}{deep(more)}<p class="up">{shop}<a href="#contents">↑ What is in this issue</a>{fix}</p></div></article>')
 
 
