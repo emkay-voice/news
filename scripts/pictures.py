@@ -258,32 +258,43 @@ def needed(story):
     return ["ovos-home-plugin-demo", *(n for n in names if re.match(r"ovos-(skill|tv-provider|radio-provider|adventure-plugin|media-provider)-", n) and "example" not in n)]
 
 
-def take(stories, folder, issue, ask, report):
-    """Puts screen, view and their alt texts on the stories, and returns the front page's picture or an empty string."""
+def take(stories, folder, ask, report):
+    """Puts screen, view and their alt texts on the stories. The pictures are named after the story."""
     from playwright.sync_api import sync_playwright
     folder.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as play:
-        for n, (key, (image, alt)) in enumerate(wide(stories, library(), play, ask, report).items(), 1):
+        for key, (image, alt) in wide(stories, library(), play, ask, report).items():
             story = next(s for s in stories if s["key"] == key)
-            story["view"], story["view_alt"] = save(image, folder, f"{issue}-view-{n}"), alt
-        front = None
-        for n, story in enumerate(stories, 1):
-            emkay = None
-            try:
-                emkay = Emkay(play, needed(story))
-                got = direct(story, emkay, ask, report)
-            except SystemExit:
-                raise
-            except Exception as why:
-                got = None
-                report.append(f"- **{story['headline']}**: Emkay could not be photographed: {str(why)[:160]}")
-            finally:
-                if emkay:
-                    emkay.close()
-            if got:
-                story["screen"], story["alt"] = save(got[0], folder, f"{issue}-screen-{n}"), got[1]
-                front = front or got[0]         # the first story's, or the next one that has any
-        return save(on_the_table(front), folder, f"{issue}-front", photo=True) if front else ""
+            story["view"], story["view_alt"] = save(image, folder, f"{story['id']}-view"), alt
+        for story in stories:
+            if got := phone(story, play, ask, report):
+                story["screen"], story["alt"] = save(got[0], folder, f"{story['id']}-screen"), got[1]
+
+
+def phone(story, play, ask, report, wish=""):
+    """(picture, alt) of Emkay with the story on its screen, or None."""
+    emkay = None
+    try:
+        emkay = Emkay(play, needed(story))
+        return direct(story, emkay, ask, report, wish)
+    except SystemExit:
+        raise
+    except Exception as why:        # one picture that can't be taken doesn't stop the paper
+        report.append(f"- **{story['headline']}**: Emkay could not be photographed: {str(why)[:160]}")
+        return None
+    finally:
+        if emkay:
+            emkay.close()
+
+
+def cover(texts, places, folder, name):
+    """The front page's picture: the phone on the table with the first story's screen on it, or the next one that has any."""
+    for text in texts:
+        screen = re.search(r"^screen: ([\w.-]+)$", text, re.M)
+        path = screen and next((p / screen[1] for p in places if (p / screen[1]).exists()), None)
+        if path:
+            return save(on_the_table(Image.open(path).convert("RGB")), folder, f"{name}-front", photo=True)
+    return ""
 
 
 if __name__ == "__main__":

@@ -177,7 +177,7 @@ It is a drawing so far. If you build it, we would love to see a photo.
 
 The LDraw model, the part numbers and the instructions are in [emkay-brick](https://github.com/emkay-voice/emkay-brick). LEGO® is a trademark of the LEGO Group, which has nothing to do with this.
 
-## From OpenVoiceOS, and into Emkay
+## News from the egg
 
 ### The weather in the city you asked about
 

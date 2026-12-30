@@ -107,30 +107,65 @@ def linked(text, ask=get):
     return [{"title": d["title"], "url": d["url"], "text": d["body"][:6000]} for d in found.values() if d and (d.get("author") or {}).get("login") in US]
 
 
+def idea(i, ask=get):
+    """An idea as the writer takes it: its text, what we have written under it, and what it links to."""
+    labels, text = {x["name"] for x in i["labels"]}, i.get("body") or ""
+    if i.get("comments"):
+        try:
+            text += "".join(f"\n\n{c['body']}" for c in ask(f"{API}repos/emkay-voice/news/issues/{i['number']}/comments?per_page=100") if c["user"]["login"] in US - {"github-actions"})
+        except (OSError, ValueError) as why:
+            print("comments not read:", i["number"], why, file=sys.stderr)
+    return {"number": i["number"], "title": i["title"], "text": text[:8000], "kind": "long" if "long read" in labels else "egg" if "egg" in labels else "short",
+            "repos": list(dict.fromkeys(re.findall(r"github\.com/(emkay-voice/[\w.-]*\w)", text))), "posts": linked(text, ask)}
+
+
 def ideas(ask=get):
-    """(the ideas, the number of the issue that is next on the board). Which issue an idea goes in is its milestone, "Issue 2"; "Later" waits.
-    Only we can set a milestone, so an idea from somebody else is not used before one of us has read it."""
+    """(the ideas, the number of the issue that is next). Which issue an idea goes in is its milestone, "Issue 2", and the milestone's description says
+    in which order they stand on the board: "Order: 12 7 15". Only we can set a milestone, so an idea from somebody else is not used before one of us has read it."""
     try:
         found = ask(f"{API}repos/emkay-voice/news/issues?state=open&labels=idea&per_page=100")
-        waiting = [m["title"] for m in ask(f"{API}repos/emkay-voice/news/milestones?state=open&per_page=100")]
+        stones = ask(f"{API}repos/emkay-voice/news/milestones?state=open&per_page=100")
     except (OSError, ValueError) as why:
         print("ideas not read:", why, file=sys.stderr)
         return [], 0
     numbered = lambda title: int(m[1]) if (m := re.fullmatch(r"Issue (\d+)", title or "")) else 0
+    order = [int(n) for m in stones for line in re.findall(r"Order: ([\d ]+)", m.get("description") or "") for n in line.split()]
+    out = [{**idea(i, ask), "issue": n} for i in found if (n := numbered((i.get("milestone") or {}).get("title")))]
+    out.sort(key=lambda i: (order.index(i["number"]) if i["number"] in order else len(order), i["number"]))
+    return out, min(filter(None, (numbered(m["title"]) for m in stones)), default=0)
+
+
+RELEASES = "OpenVoiceOS/ovos-releases"
+
+
+def channels(since, versions, ask=get, read=None):
+    """What moved in OpenVoiceOS' stable and testing since then, as text for News from the egg. One for each that moved."""
+    read = read or (lambda url: urllib.request.urlopen(url, timeout=60).read().decode())
+    parse = lambda text: {m[1].lower().replace("_", "-"): m[2].strip() for m in re.finditer(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?\s*([<>=!~][^#;\n]*)", text, re.M)}
+    low = lambda s: re.findall(r"\d+", s.split(",")[0])[:2]
     out = []
-    for i in found:
-        labels, number = {x["name"] for x in i["labels"]}, numbered((i.get("milestone") or {}).get("title"))
-        if not number:
+    for name in ("stable", "testing"):
+        try:
+            path = f"constraints-{name}.txt"
+            past = ask(f"{API}repos/{RELEASES}/commits?path={path}&until={since}T00:00:00Z&per_page=1")
+            now = ask(f"{API}repos/{RELEASES}/commits?path={path}&per_page=1")
+            if not past or not now or past[0]["sha"] == now[0]["sha"]:
+                continue
+            old, new = (parse(read(f"https://raw.githubusercontent.com/{RELEASES}/{c[0]['sha']}/{path}")) for c in (past, now))
+        except (OSError, ValueError, KeyError) as why:
+            print("the channels not read:", why, file=sys.stderr)
             continue
-        text = i.get("body") or ""
-        if i.get("comments"):
-            try:
-                text += "".join(f"\n\n{c['body']}" for c in ask(f"{API}repos/emkay-voice/news/issues/{i['number']}/comments") if c["user"]["login"] in US)
-            except (OSError, ValueError) as why:
-                print("comments not read:", i["number"], why, file=sys.stderr)
-        out.append({"number": i["number"], "title": i["title"], "text": text[:8000], "issue": number, "long": "long read" in labels, "top": "top story" in labels,
-                    "repos": list(dict.fromkeys(re.findall(r"github\.com/(emkay-voice/[\w.-]*\w)", text))), "posts": linked(text, ask)})
-    return out, min(filter(None, map(numbered, waiting)), default=0)
+        moved = [p for p in new if p in old and old[p] != new[p]]
+        big = [p for p in moved if low(old[p]) != low(new[p])]
+        added, gone = sorted(set(new) - set(old)), sorted(set(old) - set(new))
+        if moved or added or gone:
+            core = next((v for v in versions if v.lower().startswith("ovos-core==")), "").partition("==")[2]
+            out.append({"id": f"c{len(out) + 1}", "name": name, "url": f"https://github.com/{RELEASES}/commits/dev/{path}".replace("/dev/", "/HEAD/"), "text":
+                        f"OpenVoiceOS' {name} channel changed between {since} and {now[0]['commit']['committer']['date'][:10]}. It is a list of {len(new)} packages and the versions that are known to work together. "
+                        f"{len(moved)} have a new version, {len(added)} are new in the list, {len(gone)} are gone.\novos-core, the heart of it: {old.get('ovos-core', 'not there')} before, {new.get('ovos-core', 'not there')} now."
+                        f"{f' Emkay runs ovos-core {core} now.' if core else ''}\nLarger steps: {'; '.join(f'{p} {old[p]} to {new[p]}' for p in big[:25]) or 'none'}\nNew: {', '.join(added[:25]) or 'none'}\n"
+                        f"Gone: {', '.join(gone[:25]) or 'none'}\nWhat the channels are: alpha gets everything first, testing is tried by those who want to help, and stable is for those who just want it to work."})
+    return out
 
 
 def nugget(since, shipped, ask=get, read=None):
@@ -151,13 +186,28 @@ def nugget(since, shipped, ask=get, read=None):
     return out
 
 
+class Known:
+    """What is known about our repositories, from OVOS Klondike Mercantile, Emkay's own build and the store's test."""
+
+    def __init__(self, ask=get):
+        self.versions = ask(BUILD).get("versions", [])
+        self.shipped, self.tried = {v.split("==")[0].lower().replace("_", "-") for v in self.versions}, ask(TRIED)
+        self.ours = {"/".join(e["source"].split("/")[3:5]): e for e in ask(KLONDIKE) if e["author"] == "emkay-voice" and not e.get("archived")}
+
+    def about(self, repo):
+        e, package = self.ours[repo], (self.ours[repo].get("package_name") or repo.split("/")[1]).lower()
+        state = "comes with Emkay" if package in self.shipped else {"works": "tried in Emkay, works", "broken": "does not work in Emkay"}.get(
+            (self.tried.get(package) or {}).get("status"), "not in the store's own test")
+        return {"id": repo, "repo": repo, "name": e["name"], "type": e.get("component_type") or "", "about": e.get("description") or "", "examples": (e.get("examples") or [])[:8],
+                "version": e.get("pypi_version") or "", "icon": e.get("icon") or "", "new": False, "state": state, "told": False, "changes": [], "posts": []}
+
+
 def collect(since=None, root=ROOT, ask=get, today=None, read=None):
     today = today or datetime.now(timezone.utc).date().isoformat()
     since = since or last(root)
-    shipped = {v.split("==")[0].lower().replace("_", "-") for v in ask(BUILD).get("versions", [])}
-    tried = ask(TRIED)
     told = "\n".join(p.read_text() for p in (root / "_posts").glob("*.md"))
-    ours = {"/".join(e["source"].split("/")[3:5]): e for e in ask(KLONDIKE) if e["author"] == "emkay-voice" and not e.get("archived")}
+    know = Known(ask)
+    ours = know.ours
     active = [r for r, e in ours.items() if r not in NOT_NEWS | APPS and (e.get("pushed_at") or "")[:10] >= since]
     with ThreadPoolExecutor(8) as pool:
         changes = dict(zip([*active, *sorted(APPS)], pool.map(lambda r: commits(r, since, ask), [*active, *sorted(APPS)])))
@@ -166,18 +216,14 @@ def collect(since=None, root=ROOT, ask=get, today=None, read=None):
     asked = {r for i in wanted for r in i["repos"]} & (ours.keys() - APPS - NOT_NEWS)      # told about when somebody wants it, news or not
     repos = []
     for repo in [*active, *sorted(asked - set(active))]:
-        e, package = ours[repo], (ours[repo].get("package_name") or repo.split("/")[1]).lower()
-        new = (e.get("repo_created_at") or "")[:10] >= since
+        new = (ours[repo].get("repo_created_at") or "")[:10] >= since
         if not changes.get(repo) and not new and repo not in asked:
             continue
-        state = "comes with Emkay" if package in shipped else {"works": "tried in Emkay, works", "broken": "does not work in Emkay"}.get(
-            (tried.get(package) or {}).get("status"), "not in the store's own test")
-        repos.append({"id": f"r{len(repos) + 1}", "repo": repo, "name": e["name"], "type": e.get("component_type") or "", "about": e.get("description") or "",
-                      "examples": (e.get("examples") or [])[:8], "version": e.get("pypi_version") or "", "icon": e.get("icon") or "", "new": new, "state": state, "told": f"github.com/{repo}" in told,
+        repos.append({**know.about(repo), "id": f"r{len(repos) + 1}", "new": new, "told": f"github.com/{repo}" in told,
                       "changes": changes.get(repo, [])[:MOST], "posts": [p for p in ours_posts if f"github.com/{repo}" in p["text"]][:2]})
     fixed = [{"id": f"f{i}", "repo": r, **c} for i, (r, c) in enumerate(((r, c) for r in sorted(APPS) for c in changes[r][:60]), 1)]
     return {"since": since, "until": today, "repos": repos, "fixed": fixed, "posts": ours_posts, "people": [{"id": f"p{i}", **t} for i, t in enumerate(theirs, 1)],
-            "ideas": wanted, "coming": coming, "ovos": nugget(since, shipped, ask, read), "told": re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", told)[-20000:]}
+            "ideas": wanted, "coming": coming, "ovos": nugget(since, know.shipped, ask, read), "egg": channels(since, know.versions, ask, read), "told": re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", told)[-20000:]}
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ built on an engine that has printed for real.
 - **More often than once a month to begin with:** there is plenty to tell.
 - **Ideas for articles are [issues](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea),** written with
   [a form](https://github.com/emkay-voice/news/issues/new?template=idea.yml). Notes can be added as comments.
-  - The board decides what goes in: a milestone for each issue, and `top story` and `long read`. The writer takes everything chosen, and fills up with its own choices.
+  - The board decides what goes in and in which order. The writer takes everything chosen, and fills up with its own choices.
   - `long read` is one for *Thinking out loud*, `short` is a shorter story or a lead.
   - An issue is closed when its article is printed.
 - *From you* is left out when there is nothing to put in it.
@@ -70,6 +70,14 @@ built on an engine that has printed for real.
 - **Address:** emkay.ai/news.
 - It takes the place of the *What's new* posts in Discussions, and gives "What's new in Emkay?" its answer.
 - No news on emkay.ai's front page to begin with. A link at the bottom is enough.
+
+## Decided on 30 December
+
+- **A story lives in its issue,** from the idea until it is printed: the text, the pictures and the corrections. It is fine that everybody can see it before it is printed.
+- **A draft can be asked for on any idea** with the label `write a draft`, also when it isn't in the plan.
+- **The board has five columns:** This issue, Next issue, Drafted, Ideas and Printed.
+- **News from the egg** tells when something big happens in OpenVoiceOS, such as a new stable. No big story when there is none.
+- **Opus writes,** at least the first year. Screenshots are the rule, and the skill's icon always stands there too.
 
 ## Rules for the writer
 

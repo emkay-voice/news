@@ -57,3 +57,4 @@ main a[href^="https://"]:not(.btn)::after{content:"\2009↗";font-size:.85em}
 article .pic img.screen{width:100%;max-width:240px;height:auto;border-radius:26px;border:7px solid #1b222b;background:#000;box-shadow:0 0 0 1px var(--line)}@media(max-width:760px){article .pic img.screen{width:200px}}
 .head{display:flex;gap:18px;align-items:center;margin-bottom:16px}.head h2{margin:0}.mark{width:64px;height:64px;border-radius:22%;flex:none}.view{width:100%;border-radius:14px;border:1px solid var(--line);margin:8px 0 6px}
 article.broad{grid-template-columns:minmax(0,1fr)}article.broad .pic{display:none}article.broad .try,article.broad .fold{max-width:44em}
+.ovos li.big{padding-bottom:26px}.ovos li.big h3{font-size:clamp(26px,3vw,36px);line-height:1.15}.ovos li.big p{font-size:19px}

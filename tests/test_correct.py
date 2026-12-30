@@ -60,17 +60,22 @@ def paper(tmp_path, monkeypatch):
     (tmp_path / "articles/long.md").write_text("# Why\n\n*About.*\n\nA drawer.\n")
     shutil.copy(ROOT / "icon.png", tmp_path / "static/img/old.png")
     monkeypatch.setattr(correct, "ROOT", tmp_path)
-    monkeypatch.setattr(correct.find, "__defaults__", (tmp_path,))
+    for f in (correct.find, correct.paper, correct.stories.find):
+        monkeypatch.setattr(f, "__defaults__", (tmp_path,))
+    shutil.copy(ROOT / "site.yaml", tmp_path)
+    shutil.copy(ROOT / "icon.png", tmp_path)
+    shutil.copytree(ROOT / "static", tmp_path / "static", dirs_exist_ok=True)
+    (tmp_path / "stories").mkdir()
     monkeypatch.setattr(build, "ROOT", tmp_path)
     return tmp_path
 
 
-def github(who="andlo", body="trial-9, story 2: there are 18 stations"):
+def github(who="andlo", body="trial-9, story 2: there are 18 stations", label="correction"):
     def look(url):
         if url.endswith("/permission"):
             return {"permission": "admin" if "andlo" in url else "read"}
         if "/issues/" in url:
-            return {"title": "trial-9, story 2: Radio", "body": body, "user": {"login": who}, "comments": 0}
+            return {"title": "trial-9, story 2: Radio", "body": body, "user": {"login": who}, "comments": 0, "number": 7, "labels": [{"name": label}]}
         return {"versions": []} if "build.json" in url else {"content": ""}
     return look
 
@@ -80,9 +85,12 @@ def change(do, story=1, **more):
 
 
 class Camera:
+    def draft(self, story, folder, ask, report):
+        story["screen"], story["alt"] = "7-screen.png", "A lamp"
+
     def take(self, kind, n, story, given, change, report):
         assert story["repos"][0]["repo"] == "emkay-voice/ovos-skill-lamp" or n != 1
-        return ({"screen": "new.png", "alt": "New"}, "trial-9-front.jpg") if kind == "phone" else ({}, "")
+        return ({"screen": "new.png", "alt": "New"}, "") if kind == "phone" else ({}, "")
 
 
 def run(paper, *changes, look=None):
@@ -118,3 +126,44 @@ def test_a_stranger_changes_nothing(paper):
     asked = []
     edits = correct.think(7, out, lambda *a: asked.append(a), github(who="stranger"), Camera())
     assert not asked and not edits["text"] and not edits["done"] and json.loads((out / "edits.json").read_text()) == edits
+
+
+def test_a_story_in_its_own_issue(paper, monkeypatch):
+    import collect
+    import writer
+    look = github(body="Lamps", label="idea")
+    known = type("Known", (), {"__init__": lambda self, ask: None, "ours": {"emkay-voice/ovos-skill-lamp": {"name": "Lamp", "description": "Lights"}},
+                               "about": lambda self, r: {"id": r, "repo": r, "name": "Lamp", "type": "Skill", "about": "", "examples": ["light it"], "version": "1.0", "icon": "", "state": "comes with Emkay", "posts": []}})
+    monkeypatch.setattr(collect, "Known", known)
+    monkeypatch.setattr(collect, "commits", lambda *a: [])
+    monkeypatch.setattr(writer, "fetch_icons", lambda *a: None)
+    act = []
+
+    def ask(task, schema, style):
+        want = schema["properties"]
+        if "repos" in want:
+            return {"repos": ["emkay-voice/ovos-skill-lamp", "somebody/else"]}
+        if "kind" in want:
+            return {"headline": "Light it", "kind": "Home", "try": "It shines.", "how": "You ask.", "hood": "It sends a word.", "say": "light it", "mood": "happy"}
+        if "keep" in want:
+            return {"headline": "Light it", "try": "It shines.", "how": "You ask.", "hood": "It sends a word.", "keep": True, "problems": ""}
+        if "parts" in want:
+            assert "THE DRAFT THERE WAS" in task
+            return {"title": "Light", "about": "Why.", "first": "A drawer.", "parts": []}
+        return {"changes": act, "answer": ""}
+
+    def go(draft=False):
+        out = paper / "out"
+        shutil.rmtree(out, ignore_errors=True)
+        edits = correct.think(7, out, ask, look, Camera(), draft)
+        correct.place(out, paper)
+        return edits
+    assert not go()["done"]                     # a comment before there is a story is only a note
+    edits = go(draft=True)
+    text = (paper / "stories/7.md").read_text()
+    assert text.startswith("### Light it\n") and "screen: 7-screen.png" in text and edits["add"] == ["drafted", "short"] and "write a draft" in edits["remove"]
+    act[:] = [change("text", old="It shines.", new="It glows."), change("phone")]
+    go()
+    assert "It glows." in (paper / "stories/7.md").read_text() and "screen: new.png\nalt: New\n" in (paper / "stories/7.md").read_text()
+    act[:] = [change("long")]
+    assert go()["add"] == ["drafted", "long read"] and not (paper / "stories/7.md").exists() and (paper / "articles/7.md").read_text().startswith("# Light\n")
