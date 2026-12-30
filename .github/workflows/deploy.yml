@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # the board was moved: what goes in, and in which order, stands in the milestones
+  milestone:
+    types: [created, edited, closed]
   workflow_dispatch: {}
 
 permissions:
@@ -16,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +30,8 @@ jobs:
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
       - run: python scripts/build.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
