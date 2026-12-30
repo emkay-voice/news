@@ -361,7 +361,7 @@ def draft(m, name, ask=claude, look=get, root=ROOT, photograph=None):
 
 def fetch_icons(icons, folder, report):
     for icon, url in icons.items():
-        if not (ROOT / f"static/img/{icon}.png").exists():
+        if icon.startswith("ovos-") and not (ROOT / f"static/img/{icon}.png").exists():      # for the rest the paper has Emkay's own
             try:
                 (folder / f"{icon}.png").write_bytes(urllib.request.urlopen(url if url.startswith(RAW) and url.endswith(".png") else f"{RAW}{icon}/main/icon.png", timeout=60).read())
             except OSError as why:
