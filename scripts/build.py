@@ -266,7 +266,7 @@ def content(post):
     picture = (f'<div class="photo" style="background-image:url({image(post["photo"])})">' if post.get("photo") else
                f'<div class="photo plain" style="background-color:{paint(post.get("color"))}"><img src="{icon(post.get("icon"))}" alt="" width="192" height="192">')
     small = " · ".join(str(x) for x in (post.get("number"), post.get("month"), t("What your voice assistant learned")) if x)
-    told, listed, last, tail, more = [], [], [], {}, []
+    told, listed, last, tail, more, eggs = [], [], [], {}, [], []
     for n, part in enumerate(parts):
         head, _, body = part.partition("\n")
         name = head.strip()
@@ -279,6 +279,7 @@ def content(post):
                 listed.append((len(told) + 1, title, meta(inside)[0].get("tag", "")))
                 told.append(story(len(told) + 1, title, inside, post))
         elif name == EGG:
+            eggs = [i.partition("\n")[0] for i in re.split(r"^### ", body, flags=re.M)[1:]]
             items = "".join(f"<li{' class=big' if k < post.get('big', 0) else ''}><h3>{inline(i.partition(chr(10))[0])}</h3>{html(i.partition(chr(10))[2])}</li>" for k, i in enumerate(re.split(r"^### ", body, flags=re.M)[1:]))
             tail["ovos"] = (f'<section class="band ovos" id="ovos"><div class="in"><div><h2>{t(name)}</h2><p>{t("Emkay is built on OpenVoiceOS, an open voice assistant with an egg for a logo. When something gets better there, it gets better here too.")}</p>'
                             f'<p>{t("For the full story, read our sister paper, {paper}.", paper=NUGGET)}</p></div><ul>{items}</ul></div></section>')
@@ -286,13 +287,22 @@ def content(post):
             tail["you"] = (f'<section class="band you" id="you"><div class="in"><div><h2>{t(name)}</h2>{html(body)}</div><div><p>{t("Where does your Emkay live? {link}, and it may end up here.", link=SHOW.format(t("Show us")))}</p></div></div></section>')
         else:
             last.append((t(name), f"<div><h2>{inline(t(name))}</h2>{html(body)}</div>"))
+    # what comes after the stories is as much a part of the paper, so it stands in the same list, with a sign where they have a number
     if post.get("article"):
-        more.append(("think", f"{t('Thinking out loud')}: {article(post['article'])[0]}"))
-    more += [("ovos", t(EGG))] * ("ovos" in tail) + [("store", t("Fresh in the store"))] * bool(post.get("shelf")) + [("you", t("From you"))] * ("you" in tail)
-    more += [("more", " · ".join(name for name, _ in last))] * bool(last)
+        title, _, text = article(post["article"])
+        more.append(("think", "💭", title, f"{t('Thinking out loud')} · {minutes(text)}"))
+    if "ovos" in tail:
+        more.append(("ovos", "🥚", t(EGG), " · ".join(re.sub(r"[*_`]", "", head).strip() for head in eggs)))
+    if post.get("shelf"):
+        more.append(("store", "🛍️", t("Fresh in the store"), " · ".join(i["name"] for i in post["shelf"])))
+    if "you" in tail:
+        more.append(("you", "💬", t("From you"), ""))
+    if last:
+        more.append(("more", "🔧", " · ".join(name for name, _ in last), ""))
     contents = (f'<nav class="band" id="contents" aria-labelledby="c"><div class="in"><h2 id="c">{t("What is in this issue")}</h2><ol>'
-                + "".join(f'<li><a href="#s{n}"><b>{n}</b><span>{inline(title)}<small>{escape(tag)}</small></span></a></li>' for n, title, tag in listed) + f"</ol><p>{t('And after the stories:')} "
-                + ", ".join(f'<a href="#{to}">{escape(name)}</a>' for to, name in more) + '.</p><p class="key">'
+                + "".join(f'<li><a href="#s{n}"><b>{n}</b><span>{inline(title)}<small>{escape(tag)}</small></span></a></li>' for n, title, tag in listed)
+                + "".join(f'<li><a href="#{to}"><b aria-hidden="true">{sign}</b><span>{inline(title)}{f"<small>{escape(about)}</small>" if about else ""}</span></a></li>' for to, sign, title, about in more)
+                + '</ol><p class="key">'
                 + t("Every story starts with what you can do. How it works and what is under the hood are folded away below it. They open on this page. A link with ↗ takes you somewhere else.")
                 + f'</p><button type="button" id="all" data-shut="{t("Unfold everything")}" data-open="{t("Fold everything up")}" hidden>{t("Unfold everything")}</button></div></nav>')
     return (f'<header class="top"><div class="words"><div class="name">{face("happy", "live")}<div>Emkay Out Loud<small>{escape(small)}</small></div></div>'
