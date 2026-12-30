@@ -1,0 +1,104 @@
+name: Translate the paper
+
+# What is under This issue on the board, in other languages. By hand with a choice of languages, or all of them with the label
+# "translate" on the issue "Proof: issue-N". Only what isn't translated yet is sent to Claude. The first job can change nothing here.
+on:
+  workflow_dispatch:
+    inputs:
+      languages:
+        description: "Such as da, or da de fr, or all"
+        default: da
+      page:
+        description: "Empty for This issue, or a printed one, such as issue-1"
+        default: ""
+      model:
+        description: "Who translates"
+        type: choice
+        options: [claude-opus-5-6, claude-sonnet-5-6]
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: translate
+
+jobs:
+  translate:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'translate' && contains(github.event.issue.labels.*.name, 'proof') &&
+      github.event.issue.user.login == 'github-actions[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: read
+      id-token: write   # signs in to Claude without a stored key: only this repo, only main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: |
+          read -ra codes <<< "${LANGUAGES//,/ }"
+          python scripts/translate.py out "${codes[@]}" ${PAGE:+--page "$PAGE"}
+          cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LANGUAGES: ${{ inputs.languages || 'all' }}
+          PAGE: ${{ inputs.page }}
+          CLAUDE_MODEL: ${{ inputs.model }}
+          # names, not secrets: the rule only lets this repo's main branch in
+          CLAUDE_RULE: ${{ vars.CLAUDE_RULE }}
+          CLAUDE_ORGANIZATION: fb108dfe-b893-4d2f-ad16-ee482e5ea7b9
+          CLAUDE_ACCOUNT: svac_01LJXS72Xaj4EFG9MVqw51gx
+          CLAUDE_WORKSPACE: wrkspc_01KAZQvEA2MzCwzFLA3QnTbF
+      # what was done is kept, also when a later language failed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: out
+
+  place:
+    needs: translate
+    if: always() && needs.translate.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: /tmp/out
+      - run: |
+          python scripts/translate.py place /tmp/out
+          python -m pytest -q tests/test_translate.py
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add translations
+          git diff --cached --quiet || git commit -qm "Translate the paper"
+          git pull -q --rebase origin main
+          git push -q
+          gh workflow run deploy.yml --ref main
+          if [ -n "$NUMBER" ] && [ -e /tmp/out/report.md ]; then
+            gh issue comment "$NUMBER" --body-file /tmp/out/report.md
+            gh issue edit "$NUMBER" --remove-label translate
+          fi

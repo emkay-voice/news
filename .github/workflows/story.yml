@@ -101,7 +101,7 @@ jobs:
             cp /tmp/edits.json /tmp/out/edits.json
             python scripts/correct.py place /tmp/out
             mkdir -p stories articles
-            git add -A _drafts _posts stories articles static/img
+            git add -A _drafts _posts stories articles translations static/img
             if git diff --cached --quiet; then break; fi
             git commit -qm "Put right (#$NUMBER)"
             if git push -q origin HEAD:main; then pushed=yes; break; fi
