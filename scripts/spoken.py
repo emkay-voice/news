@@ -29,7 +29,7 @@ def spoken(post, site, path):
     def add(section, title, body, anchor, picture="", about="", color=None, tag="", before=""):
         found, body = build.meta(body)
         first, more = build.layers(body)
-        picture = found.get("picture") or (f"{found['icon']}.png" if found.get("icon") else picture)
+        picture = found.get("screen") or found.get("picture") or (f"{found['icon']}.png" if found.get("icon") else picture)
         out.append({"id": len(out) + 1, "section": section, "title": " ".join(words(title)), "tag": found.get("tag", tag), "say": found.get("say", ""),
                     "picture": site["url"] + build.image(picture) if picture else "", "about_picture": found.get("alt", about), "color": build.paint(found.get("color") or color),
                     "url": f"{page}#{anchor}", "try": beginning(words(before), words(re.sub(r"\[See [^\]]*\]\([^)]*\)", "", first))),
