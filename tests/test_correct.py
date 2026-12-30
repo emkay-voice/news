@@ -128,6 +128,12 @@ def test_a_stranger_changes_nothing(paper):
     assert not asked and not edits["text"] and not edits["done"] and json.loads((out / "edits.json").read_text()) == edits
 
 
+def test_a_new_draft_keeps_the_picture_there_was():
+    old = "### A\npicture: drawing.jpg\nalt: A drawing\nsay: Who are you?\nface: wink\n\nOld.\n"
+    assert correct.kept("### B\ntag: Home\n\nNew.\n", old) == "### B\ntag: Home\npicture: drawing.jpg\nalt: A drawing\nsay: Who are you?\nface: wink\n\nNew.\n"
+    assert "drawing" not in correct.kept("### B\nscreen: 1.png\nalt: C\n\nNew.\n", old)
+
+
 def test_a_story_in_its_own_issue(paper, monkeypatch):
     import collect
     import writer

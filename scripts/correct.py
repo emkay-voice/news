@@ -174,6 +174,8 @@ def write(issue, kind, out, ask, look, camera=None):
             (camera or pictures_of)(made, out / "static/img", ask, report)
             writer.fetch_icons({rows[0]["repo"].split("/")[1]: rows[0]["icon"]}, out / "static/img", report)
             text = writer.block(made)
+            if before and before.parent.name == "stories":
+                text = kept(text, before.read_text())
     if not text:
         edits["not"].append(f"There is no draft. {' '.join(r.strip('- ') for r in report) or 'The sources say too little. Write a little more about the idea, or link to what it is about.'}")
         edits["remove"] = ["write a draft"]
@@ -184,6 +186,21 @@ def write(issue, kind, out, ask, look, camera=None):
     edits |= {"written": [path], "gone": [str(before.relative_to(ROOT))] if before and str(before.relative_to(ROOT)) != path else [], "add": ["drafted", label[kind]],
               "remove": ["write a draft", *(v for k, v in label.items() if k != kind)], "done": ["A new draft is in the story above." if before else "Here is a draft. It stands above."], "answer": "\n".join(report)}
     return edits
+
+
+def kept(text, before):
+    """What to say and the pictures of the draft there was, where the new one has none."""
+    old, new = build.meta(stories.parts(before)[1])[0], build.meta(stories.parts(text)[1])[0]
+    values = {k: old[k] for k in ("say", "face") if old.get("say") and not new.get("say")}
+    if not new.get("screen") and not new.get("view"):
+        values |= {k: old[k] for k in ("screen", "alt", "picture", "view", "view_alt") if old.get(k)}
+    return own(text, values)
+
+
+def own(text, values):
+    """The file of a story with these settings."""
+    whole = "## New this month\n\n"
+    return settle(whole + text, 1, values).removeprefix(whole).rstrip() + "\n"
 
 
 def pictures_of(story, folder, ask, report):
@@ -327,8 +344,7 @@ def place(out, root=ROOT):
     for which, values in edits["set"] if files else []:
         values = {k: " ".join(v.split()) for k, v in values.items()}
         if isinstance(which, str):
-            whole = "## New this month\n\n"
-            files[which] = settle(whole + files[which], 1, values).removeprefix(whole).rstrip() + "\n"
+            files[which] = own(files[which], values)
         else:
             first = next(iter(files))
             files[first] = settle(files[first], which, values)
