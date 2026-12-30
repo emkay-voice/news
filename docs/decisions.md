@@ -36,7 +36,7 @@ built on an engine that has printed for real.
 
 - **The engine is built first, and trial issues are written with it,** so we see how it behaves and what to refine before issue 1. A trial is called `trial-1`,
   `trial-2` and so on. It can be read as a proof, and is never printed.
-- **It is translated before issue 1 is printed,** to all 14 languages: *Try it* and *How it works*. *Under the hood* stays in English. The order is: written in English, read and
+- **It is translated before issue 1 is printed,** to all 14 languages, also *Under the hood*, as that is for everyone too. The order is: written in English, read and
   corrected, translated, a look at the Danish one, and then everything is printed at once. It says that it is machine translated, with a way to correct it. What to say is taken
   from each skill's own texts, and left out where the skill doesn't have the language.
 - **A skill that reads it aloud** and shows the pictures comes after the translation, and before issue 1. It can be installed in every language: each issue's data says which languages
