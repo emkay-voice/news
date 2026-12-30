@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import build  # noqa: E402
+import stories  # noqa: E402
 import collect  # noqa: E402
 import print_draft  # noqa: E402
 import writer  # noqa: E402
