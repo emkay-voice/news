@@ -1,7 +1,8 @@
 name: Translate the paper
 
-# What is under This issue on the board, in other languages. By hand with a choice of languages, or all of them with the label
-# "translate" on the issue "Proof: issue-N". Only what isn't translated yet is sent to Claude. The first job can change nothing here.
+# What is under This issue on the board, in other languages. Two labels on the issue "Proof: issue-N": "translate danish" is done at once,
+# to be read before the rest, and "translate" does all the others together at half price, which takes from some minutes to a few hours.
+# Or by hand with a choice of languages. Only what isn't translated yet is sent to Claude. The first job can change nothing here.
 on:
   workflow_dispatch:
     inputs:
@@ -20,17 +21,17 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: translate
-
 jobs:
   translate:
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event.label.name == 'translate' && contains(github.event.issue.labels.*.name, 'proof') &&
+      (contains(fromJSON('["translate", "translate danish"]'), github.event.label.name) && contains(github.event.issue.labels.*.name, 'proof') &&
       github.event.issue.user.login == 'github-actions[bot]')
+    # here and not for the whole file: another label on an issue must not push away one that waits
+    concurrency:
+      group: translate
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     permissions:
       contents: read
       issues: read
@@ -50,7 +51,7 @@ jobs:
           cat out/report.md >> "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LANGUAGES: ${{ inputs.languages || 'all' }}
+          LANGUAGES: ${{ inputs.languages || (github.event.label.name == 'translate danish' && 'da') || 'all' }}
           PAGE: ${{ inputs.page }}
           CLAUDE_MODEL: ${{ inputs.model }}
           # names, not secrets: the rule only lets this repo's main branch in
@@ -76,6 +77,8 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       NUMBER: ${{ github.event.issue.number }}
+      LABEL: ${{ github.event.label.name }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,10 +88,18 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: out
           path: /tmp/out
       - run: |
+          if [ ! -e /tmp/out/report.md ]; then
+            if [ -n "$NUMBER" ]; then
+              gh issue comment "$NUMBER" --body "Something went wrong, and nothing is translated. [See what happened]($RUN). Put the label on again to try once more."
+              gh issue edit "$NUMBER" --remove-label "$LABEL"
+            fi
+            exit 1
+          fi
           python scripts/translate.py place /tmp/out
           python -m pytest -q tests/test_translate.py
           git config user.name "github-actions[bot]"
@@ -98,7 +109,7 @@ jobs:
           git pull -q --rebase origin main
           git push -q
           gh workflow run deploy.yml --ref main
-          if [ -n "$NUMBER" ] && [ -e /tmp/out/report.md ]; then
+          if [ -n "$NUMBER" ]; then
             gh issue comment "$NUMBER" --body-file /tmp/out/report.md
-            gh issue edit "$NUMBER" --remove-label translate
+            gh issue edit "$NUMBER" --remove-label "$LABEL"
           fi

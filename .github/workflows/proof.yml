@@ -1,7 +1,8 @@
 name: Proof
 
 # A draft of an issue gets a GitHub issue with links to its proof and to where it can be corrected. The label
-# "publish now" on it prints the paper. Trials get none, and can't be printed.
+# "publish now" on it prints the paper. Trials get none, and can't be printed. When something isn't translated yet it says so,
+# and prints when the label is put on once more.
 on:
   workflow_dispatch: {}
   issues:
@@ -11,9 +12,6 @@ permissions:
   contents: write
   issues: write
   actions: write
-
-concurrency:
-  group: proof-${{ github.event_name }}
 
 env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -31,11 +29,14 @@ jobs:
             open=$(gh issue list --state open --label proof --limit 100 --json title --jq '.[].title')
             if grep -qxF "Proof: $name" <<< "$open"; then continue; fi
             {
-              echo "The next issue is ready to be read:"
+              echo "From the first proof to the printed paper. Each step is a label on this issue, and what comes of it is written here."
               echo
-              echo "- **Read it:** https://emkay.ai/news/proof-$name.html (it takes a few minutes to appear)"
-              echo "- **Correct it:** https://github.com/$GITHUB_REPOSITORY/edit/main/_drafts/$name.md – save, and the proof follows"
-              echo "- **Print it:** put the label \`publish now\` on this issue"
+              echo "- [ ] **Read it in English:** https://emkay.ai/news/this-issue.html. *Something wrong here?* under a story leads to where you write what to put right. Go on when nothing more will be changed."
+              echo "- [ ] **Danish:** the label \`translate danish\`. About ten minutes, then read https://emkay.ai/news/this-issue.da.html"
+              echo "- [ ] **All the other languages:** the label \`translate\`, the day before. They are done together at half price, and that can take a few hours."
+              echo "- [ ] **Print it:** the label \`publish now\`"
+              echo
+              echo "Something corrected after it was translated? Put the same label on again: only what was changed is translated."
               echo
               echo "It is not on the front page or in the feed until it is printed."
             } > say.md
@@ -47,6 +48,8 @@ jobs:
       github.event_name == 'issues' && github.event.label.name == 'publish now' &&
       contains(github.event.issue.labels.*.name, 'proof') &&
       github.event.issue.user.login == 'github-actions[bot]'
+    concurrency:
+      group: print-the-paper
     runs-on: ubuntu-latest
     env:
       TITLE: ${{ github.event.issue.title }}
@@ -60,6 +63,13 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: |
+          left=$(python scripts/translate.py left)
+          said="Not translated yet: $left. Put on \`translate\` first, or \`publish now\` once more to print it as it is; what is missing stands in English."
+          if [ -n "$left" ] && ! gh issue view "$NUMBER" --json comments --jq '.comments[] | select(.author.login == "github-actions") | .body' | grep -qxF "$said"; then
+            gh issue comment "$NUMBER" --body "$said"
+            gh issue edit "$NUMBER" --remove-label "publish now"
+            exit 0
+          fi
           stories=$(python scripts/print_draft.py "${TITLE#Proof: }")
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
