@@ -2,7 +2,8 @@
 
 1. **`scripts/collect.py`** gathers what is new, without any AI: our repositories and their changes, what comes with Emkay or has been tried in it, our posts in
    Discussions and what others wrote there, the ideas in the issues, and news about OpenVoiceOS that the Nugget has printed.
-2. **`scripts/writer.py`** lets Claude choose the stories and write each in three layers from its README, posts and changes. In a new conversation Claude checks every sentence
+2. **`scripts/writer.py`** lets Claude choose the stories and write each in three layers from its README, posts and changes. What Emkay itself is, what comes with it and where a thing is
+   turned on, he has from **`scripts/product.py`**, which reads the Emkay manual, Emkay's newest build and Emkay Home's list each time. In a new conversation Claude checks every sentence
    against the same sources. Then the script takes out a layer with a number or a name in code style that isn't in the source. What to say, quotes and links
    are never Claude's own words: it only chooses among those it is given.
 3. **`scripts/pictures.py`** takes the pictures. It starts a real Emkay on a phone with the story's skills and the demo house, and Claude talks to it until the screen shows the

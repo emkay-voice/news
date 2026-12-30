@@ -85,6 +85,8 @@ built on an engine that has printed for real.
 - **What to say is never written or translated by the writer.** It is taken from the skill's own locale files or examples in that
   language. If the skill doesn't have the language, the paper says so.
 - Status comes from the store's data (`works`, `untested`), not from a guess.
+- **The writer knows Emkay from the manual.** A README is written for any OpenVoiceOS, but our readers have an Emkay, so what comes with it, what is on from the start and where a thing is
+  changed is told as it is in Emkay. Something he has wrong about Emkay itself is put right in the manual, not here, and then the next story has it right too.
 - Every item has a source, and a second pass checks the text against it, as in the Nugget.
 - It only uses the ideas that are given the milestone of the issue, and only we can put one there.
   It picks what fits the news of the month and hasn't been told, and leaves out what an idea says should wait.

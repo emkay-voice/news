@@ -22,7 +22,9 @@ import yaml
 
 import build
 import collect
+import product
 import stories
+import writer
 from claude import TEXT, claude, many, shape, source
 from collect import API, BUILD, ROOT, get
 from writer import STYLE, readme, sayings, unproven
@@ -40,7 +42,9 @@ TASK = """The editor has read the proof of an issue and says what should be put 
 When the editor has attached a picture that is to be used itself, give its number in attached, for phone, wide or front, and an alt text for somebody who can't see it. When it only shows what is
 wrong, attached is 0. story is the story's number in the list. Fields that are not needed are empty.
 done: one short sentence to the editor, in the language of the last message, saying what this change is.
-answer: only when something can't be done this way, or you had to guess, or were asked something: one to three sentences in the same language. Otherwise empty."""
+answer: only when something can't be done this way, or you had to guess, or were asked something: one to three sentences in the same language. Otherwise empty.
+What the source "emkay" says about Emkay itself is right, and you may use it, such as where a thing is turned on. When the editor tells something about Emkay itself that "emkay" doesn't say, or says
+otherwise, do as he says, and write in answer what the manual lacks, so that it can be put right there and the next story gets it right."""
 
 
 def find(name, root=ROOT):
@@ -161,7 +165,6 @@ def new():
 
 def write(issue, kind, out, ask, look, camera=None):
     """A draft of the story in its issue, built on the idea, what we have written under it and the draft that was there."""
-    import writer
     number, edits, report = issue["number"], new(), []
     idea = {**collect.idea(issue, look), "issue": 0}
     kind, before = kind or idea["kind"], stories.find(number)
@@ -253,7 +256,8 @@ def think(number, out, ask=claude, look=get, camera=None, draft=False):
     more = ("\n- long, short, draft: write it again from the beginning, as a long article about the thought behind it, as an ordinary story, or as what it is. Only when the editor asks for that, and then "
             "nothing else." if single else "")
     parts = [{"type": "text", "text": f"{TASK}{more}\n\nThe stories:\n" + ("\n".join(f"{n}. {s['headline']}" for n, s in enumerate(all_of, 1)) or "none, it is a long article") + "\n\n"
-              + source("the messages, the last one last", said) + "".join("\n\n" + source(p, t) for p, t in files.items())}]
+              + source("emkay", "\n\n".join([product.emkay(), *(f"{r['repo']}\n{product.about(r['repo'], look)}" for s in all_of for r in s["repos"] if single and r["repo"] != writer.EMKAY["repo"])]))
+              + "\n\n" + source("the messages, the last one last", said) + "".join("\n\n" + source(p, t) for p, t in files.items())}]
     for n, pic in enumerate(pics, 1):
         parts += [{"type": "text", "text": f"Picture {n}, attached by the editor:"}, see(pic)]
     for n, s in enumerate(all_of, 1):
@@ -265,7 +269,7 @@ def think(number, out, ask=claude, look=get, camera=None, draft=False):
     if anew := next((c["do"] for c in got["changes"] if c["do"] in ("long", "short", "draft")), ""):
         return done(write(issue, "" if anew == "draft" else anew, out, ask, look, camera and camera.draft))
     edits["answer"] = got["answer"].strip()
-    known, want = "\n".join([*files.values(), said, *(r["readme"] for s in all_of for r in s["repos"])]), []
+    known, want = "\n".join([*files.values(), said, *(r["readme"] for s in all_of for r in s["repos"]), product.emkay()]), []
     for c in got["changes"]:
         if c["do"] == "text":
             if not c["old"] or not any(holds(p, t, c["old"]) for p, t in files.items()):
