@@ -2,7 +2,7 @@ name: Proof
 
 # A draft of an issue gets a GitHub issue with links to its proof and to where it can be corrected. The label
 # "publish now" on it prints the paper. Trials get none, and can't be printed. When something isn't translated yet it says so,
-# and prints when the label is put on once more.
+# and prints when the label is put on once more. When the page is there, it is told in Emkay's Discussions.
 on:
   workflow_dispatch: {}
   issues:
@@ -85,3 +85,27 @@ jobs:
           which="Issue ${TITLE##*-}"
           stone=$(gh api "repos/$GITHUB_REPOSITORY/milestones?state=open&per_page=100" --jq ".[] | select(.title == \"$which\") | .number")
           if [ -n "$stone" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/milestones/$stone" -f state=closed > /dev/null; fi
+
+  announce:
+    needs: print
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: |
+          name="${TITLE#Proof: }"
+          # it waited for the translation, and nothing was printed
+          compgen -G "_posts/*-$name.md" > /dev/null || exit 0
+          python scripts/announce.py "$name" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          GH_TOKEN: ${{ secrets.BOARD_TOKEN }}
