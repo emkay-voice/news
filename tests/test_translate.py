@@ -1,0 +1,121 @@
+import io
+import json
+import re
+import sys
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build  # noqa: E402
+import correct  # noqa: E402
+import translate  # noqa: E402
+
+STORY = """### Maths out loud
+
+tag: Learning
+icon: ovos-skill-math-teacher
+say: Teach me maths
+
+Ask for maths. It waits for you. And there is [more](https://emkay.ai/).
+
+#### How it works
+
+It asks, and you answer.
+
+#### Under the hood
+
+The skill `ovos-skill-math-teacher` does it.
+"""
+
+
+def paper(tmp_path):
+    for name in ("stories", "_drafts", "_posts", "translations"):
+        (tmp_path / name).mkdir()
+    (tmp_path / "stories/7.md").write_text(STORY)
+    (tmp_path / "_drafts/issue-1.md").write_text(
+        "---\nstories: ['7']\ndate: 2027-01-08\nnumber: Issue 1\nmonth: January 2027\nhello: Hi!\nshelf:\n- {skill: ovos-skill-chess, name: Chess, say: play chess}\n---\n\n## From you\n\n> It works!\n\nThank you.\n")
+    (tmp_path / "site.yaml").write_text((ROOT / "site.yaml").read_text())
+    return {"name": "issue-1", "chosen": {"stories": ["7"]}, "waiting": []}
+
+
+def skills(url):
+    """The files of a skill, as GitHub packs them."""
+    math = "math" in url
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        for lang, name, says in (("en-US", "Maths" if math else "Chess", ["Teach me maths."] if math else ["play chess"]), ("da-DK", "Matematik" if math else "Skak", ["Lær mig matematik."] if math else ["spil skak"])):
+            for path, text in ((f"x-main/locale/{lang}/skill.json", json.dumps({"name": name, "examples": says})), (f"x-main/locale/{lang}/intents/a.intent", "(hej|dav)\n")):
+                info = tarfile.TarInfo(path)
+                info.size = len(text.encode())
+                tar.addfile(info, io.BytesIO(text.encode()))
+    return data.getvalue()
+
+
+def ask(task, schema, style):
+    if task.startswith("Read"):
+        return {"texts": []}
+    return {"texts": [{"n": int(n), "text": "DA " + t} for n, t in re.findall(r'<source id="(\d+)">\n(.*?)\n</source>', task, re.S)]}
+
+
+def made(tmp_path, ask=ask):
+    plan = paper(tmp_path)
+    report = translate.run(build.this(plan, tmp_path), ["da"], tmp_path / "out", ask, skills, tmp_path)
+    translate.place(tmp_path / "out", tmp_path)
+    build.build(tmp_path, tmp_path / "site", [plan])
+    return plan, report
+
+
+def test_a_page_in_danish(tmp_path):
+    plan, _ = made(tmp_path)
+    page = (tmp_path / "site/this-issue.da.html").read_text()
+    assert '<html lang="da">' in page and "DA Maths out loud" in page and "DA It asks, and you answer." in page
+    assert "“Lær mig matematik.”" in page and "Skak" in page and "“spil skak”" in page        # the skill's own words
+    assert "The skill <code>ovos-skill-math-teacher</code> does it." in page and "DA The skill" not in page     # under the hood is in English
+    assert "It works!" in page and "DA It works!" not in page                                 # what somebody said stays as it was
+    assert "where=this-issue.da%20%28Dansk%29%2C%20story%201" in page       # not in the story's own issue, that is the English one
+    assert "machine translated" in page and "not translated yet" not in page
+    assert 'href="this-issue.da.html"' in (tmp_path / "site/this-issue.html").read_text()
+    data = json.loads((tmp_path / "site/this-issue.da.json").read_text())
+    assert data["language"] == "da" and data["stories"][0]["say"] == "Lær mig matematik." and data["stories"][1]["title"] == "DA From you"
+    assert not (tmp_path / "site/this-issue.fr.html").exists()
+    assert build.Speaking.code == "en"
+    assert translate.wanted(build.this(plan, tmp_path), "da", {"title": "x", "url": "x", "repo": "x", "tell": "x", "links": {}, "description": "x"}, tmp_path) == ([], [])
+
+
+def test_only_what_was_changed_is_translated_again(tmp_path):
+    plan, _ = made(tmp_path)
+    (tmp_path / "stories/7.md").write_text(STORY.replace("It asks, and", "It asks. Then"))
+    build.build(tmp_path, tmp_path / "site", [plan])
+    page = (tmp_path / "site/this-issue.da.html").read_text()
+    assert "It asks. Then you answer." in page and "1 text not translated yet" in page
+    asked = []
+    translate.run(build.this(plan, tmp_path), ["da"], tmp_path / "out", lambda *a: asked.append(a[0]) or ask(*a), skills, tmp_path)
+    assert asked[0].count("<source id=") == 2           # what Emkay understands, and the one text
+
+
+def test_a_lost_link_is_not_used(tmp_path):
+    def careless(task, schema, style):
+        got = ask(task, schema, style)
+        return {"texts": [{**t, "text": re.sub(r"\[(.*?)\]\(.*?\)", r"\1", t["text"])} for t in got["texts"]]}
+    _, report = made(tmp_path, careless)
+    assert any("Stays in English" in r and "Ask for maths" in r for r in report)
+
+
+def test_every_language_keeps_the_places():
+    for path in (ROOT / "translations").glob("*.json"):
+        assert path.stem in build.LANGUAGES
+        for a, b in json.loads(path.read_text()).items():
+            assert "|" in a or re.findall(r"\{\w+\}", a) == [] or sorted(re.findall(r"\{\w+\}", a)) == sorted(re.findall(r"\{\w+\}", b)), (path.name, a)
+
+
+def test_a_translation_is_corrected_from_an_issue(tmp_path):
+    made(tmp_path)
+    issue = {"number": 9, "title": "this-issue.da (Dansk): ", "body": "It says it wrong", "labels": [{"name": "correction"}]}
+    name, files, which = correct.paper(issue, tmp_path)
+    path, text = next(iter(files.items()))
+    assert (name, path, which) == ("this-issue.da", "translations/da.json", [])
+    assert correct.holds(path, text, "DA It asks") and not correct.holds(path, text, '"It asks, and')
+    new = json.loads(correct.swap(path, text, "It asks", 'Den "spørger"'))
+    assert new["It asks, and you answer."] == 'DA Den "spørger", and you answer.'

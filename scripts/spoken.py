@@ -47,7 +47,7 @@ def spoken(post, site, path):
                 name, _, text = item.partition("\n")
                 add(head, name, text, f"s{len(out) + 1}" if head == "New this month" else "ovos")
         else:
-            add(head, head, body, "you" if head == "From you" else "more")
+            add(head, build.t(head), body, "you" if head == "From you" else "more")
     if post.get("article"):
         title, about, body = build.article(post["article"])
         out.append({"id": len(out) + 1, "section": "Thinking out loud", "title": title, "tag": "", "say": "", "picture": "", "about_picture": "", "color": "#05070a",

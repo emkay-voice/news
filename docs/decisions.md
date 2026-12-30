@@ -96,7 +96,7 @@ built on an engine that has printed for real.
 1. The workflow files, put in by hand: write, proof and deploy. Signing in to Claude: a rule for this repository in the Console, and its id in the repository variable `CLAUDE_RULE`.
 2. Trial issues: one for all of December, one for a shorter time, and the same one with another model. Read them, and refine `STYLE` and the tasks in `scripts/writer.py`.
 3. Run it by itself every second Friday, once the trials are good.
-4. The languages: translation after the proof is read, a language menu, and the languages in the data for the skill.
+4. The languages: built, and to be read in Danish first. Machine translated after the English is right, and before it is printed. If it isn't ready, the day moves and not the languages.
 5. `news.json` for *What's new in Emkay?*, in place of the blocks in the announcements.
 6. The forms: write an article, suggest a story. *Something is wrong* is there.
 7. Check every fact in `_drafts/issue-1.md` again before it is printed.

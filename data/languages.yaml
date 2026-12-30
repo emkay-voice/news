@@ -1,0 +1,14 @@
+# The languages of the paper, beside English: how each is written on the menu, where the skills keep it, and what the translator should know.
+ca: {name: Català, locale: ca-ES, say: Catalan. Informal tu.}
+da: {name: Dansk, locale: da-DK, say: "Danish. Informal du. Short, spoken Danish, not word for word; compound words in one. Quotes are “ ”."}
+de: {name: Deutsch, locale: de-DE, say: "German. Informal du. Quotes are „ “."}
+es: {name: Español, locale: es-ES, say: Spanish as in Spain. Informal tú.}
+eu: {name: Euskara, locale: eu-ES, say: Basque (batua). Informal zu.}
+fr: {name: Français, locale: fr-FR, say: "French as in France. Informal tu. Quotes are « »."}
+gl: {name: Galego, locale: gl-ES, say: Galician. Informal ti.}
+it: {name: Italiano, locale: it-IT, say: Italian. Informal tu.}
+nb: {name: Norsk bokmål, locale: nb-NO, say: "Norwegian Bokmål. Informal du. Quotes are « »."}
+nl: {name: Nederlands, locale: nl-NL, say: Dutch. Informal je.}
+pt-br: {name: Português (Brasil), locale: pt-BR, say: Brazilian Portuguese. Informal você.}
+pt-pt: {name: Português (Portugal), locale: pt-PT, say: European Portuguese. Informal tu.}
+sv: {name: Svenska, locale: sv-SE, say: "Swedish. Informal du. Quotes are ” ”."}

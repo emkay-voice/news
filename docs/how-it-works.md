@@ -58,6 +58,19 @@ A **trial** (`trial-1`) goes the same way as far as the proof, and can't be prin
 
 The way a story is written in Markdown stands at the top of `scripts/build.py`.
 
+## In other languages
+
+When the English is right, *This issue* is translated. In [Actions → Translate the paper](https://github.com/emkay-voice/news/actions/workflows/translate.yml), press **Run workflow** and write the languages, such as `da`, `da de fr`, or
+`all`. The label `translate` on the *Proof: issue-N* issue does all of them. A few minutes later there is a language menu on the page, and each language has its own: `this-issue.da.html`.
+
+- `translations/<code>.json` has every English text with the translated one beside it. Only what isn't there is translated, so when a story is corrected, run it again: it costs that story and no more. Until then the corrected
+  part stands in English, and the top of the page says how many there are.
+- **What to say, and what a skill is called,** is taken from the skill's own words in that language. When it has none, the line is left out, and the summary of the run says so.
+- *Under the hood*, and what somebody has said in *From you*, stay as they are.
+- Each text is read once more as an editor would. One that lost a link, a paragraph or a name in code style is not used.
+- **Something sounds wrong?** Follow *Something wrong here?* on the page in that language and write what it should be. When one of us does it, it is put right, and stays right. It can also be changed in the file.
+- The page says that it is machine translated. A language is only on the menu when the front page story is there.
+
 ## Try it on your own computer
 
 ```bash
