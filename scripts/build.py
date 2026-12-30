@@ -368,7 +368,21 @@ def planned(root=ROOT, ask=None):
         long = [str(i["number"]) for i in written if (root / f"articles/{i['number']}.md").exists()]
         chosen = {"stories": [i for i in (str(w["number"]) for w in written) if i not in eggs + long], **({"egg": eggs} if eggs else {}), **({"article": long[0]} if long else {})}
         out.append({"name": f"issue-{n}", "chosen": chosen, "waiting": [(i["number"], i["title"]) for i in here if i not in written]})
+    if out:
+        import collect
+        proofs = {i["title"]: i["number"] for i in (ask or collect.get)(f"{collect.API}repos/{stories.REPO}/issues?state=open&labels=proof&per_page=100") if (i.get("user") or {}).get("login") == stories.WRITER}
+        out[0]["proof"] = proofs.get(f"Proof: {out[0]['name']}", 0)
     return out
+
+
+def state(post, root):
+    """How far the translation is, for the top of the proof."""
+    import translate
+    left = translate.left(post, root)
+    whole = [f'<a href="{named("this-issue.html", c)}">{v["name"]}</a>' for c, v in LANGUAGES.items() if c not in left]
+    some = [f'<a href="{named("this-issue.html", c)}">{LANGUAGES[c]["name"]}</a> ({n} texts missing)' for c, n in left.items() if (root / f"translations/{c}.json").exists()]
+    none = len(left) - len(some)
+    return "<br>Translated: " + (" · ".join(whole + some) or "nothing yet") + (f" · {none} languages not yet" if none and whole + some else "")
 
 
 def this(p, root=ROOT):
@@ -426,7 +440,10 @@ def build(root=ROOT, out=None, plan=()):
             (out / path).write_text(page(site, kind, f'<section class="band"><div class="in"><h1>{kind}: {says}</h1><p>What goes in is on <a href="{stories.BOARD}">the board</a>.</p></div></section>'
                                          + (essay(long) if long else ""), path=path, proof=f'<p class="proof"><b>{kind}</b>{waiting}</p>'))
             continue
-        proof(this(p, root), path, f"{kind}: not printed yet", p["name"], waiting)
+        post, more = this(p, root), waiting
+        if path == "this-issue.html":
+            more = (f' · <a href="{site["repo"]}/issues/{p["proof"]}">Translate and print it</a>' if p.get("proof") else "") + waiting + state(post, root)
+        proof(post, path, f"{kind}: not printed yet", p["name"], more)
     if every:
         paper(every[0], "index.html")
     else:
