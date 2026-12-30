@@ -10,7 +10,9 @@ picks one or none. Nothing is drawn or changed: a picture shows what is there.
 import base64
 import io
 import json
+import os
 import re
+import shutil
 import sys
 import time
 import urllib.request
@@ -50,10 +52,11 @@ def see(image, most=1000):
 
 def browser(play):
     # it gets no more of our environment than it needs: a page must not be able to sign in as us
-    env = {k: v for k, v in __import__("os").environ.items() if k in ("PATH", "HOME", "LANG", "TMPDIR", "PLAYWRIGHT_BROWSERS_PATH")}
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "TMPDIR", "PLAYWRIGHT_BROWSERS_PATH")}
     args = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--mute-audio"]
-    path = __import__("os").environ.get("CHROME")
-    return play.chromium.launch(args=args, env=env, **({"executable_path": path} if path else {}))
+    # a whole Chrome: the small one Playwright takes by itself, chromium-headless-shell, crashes half a minute into an Emkay
+    path = os.environ.get("CHROME") or shutil.which("google-chrome")
+    return play.chromium.launch(args=args, env=env, **({"executable_path": path} if path else {"channel": "chromium"}))
 
 
 class Emkay:
@@ -153,7 +156,7 @@ def fetch(item, play):
     try:
         page = window.new_context(viewport=WIDE, locale="en-US").new_page()
         page.goto(item["page"], timeout=60000)
-        page.wait_for_timeout(9000)
+        page.wait_for_timeout(20000)       # Blocks fills in its texts late
         return shot(page)
     finally:
         window.close()
