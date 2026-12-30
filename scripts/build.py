@@ -440,9 +440,10 @@ def build(root=ROOT, out=None, plan=()):
             (out / path).write_text(page(site, kind, f'<section class="band"><div class="in"><h1>{kind}: {says}</h1><p>What goes in is on <a href="{stories.BOARD}">the board</a>.</p></div></section>'
                                          + (essay(long) if long else ""), path=path, proof=f'<p class="proof"><b>{kind}</b>{waiting}</p>'))
             continue
-        post, more = this(p, root), waiting
+        moved = f' (<a href="{site["repo"]}/actions/workflows/board.yml">moved a card? Press Run workflow</a>)'
+        post, more = this(p, root), moved + waiting
         if path == "this-issue.html":
-            more = (f' · <a href="{site["repo"]}/issues/{p["proof"]}">Translate and print it</a>' if p.get("proof") else "") + waiting + state(post, root)
+            more = moved + (f' · <a href="{site["repo"]}/issues/{p["proof"]}">Translate and print it</a>' if p.get("proof") else "") + waiting + state(post, root)
         proof(post, path, f"{kind}: not printed yet", p["name"], more)
     if every:
         paper(every[0], "index.html")
