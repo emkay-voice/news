@@ -60,7 +60,8 @@ The way a story is written in Markdown stands at the top of `scripts/build.py`.
 
 ## In other languages
 
-When the English is right, *This issue* is translated, with labels on the issue *Proof: issue-N*:
+When the English is right, *This issue* is translated, with labels on the issue *Proof: issue-N*. It is the card under **Proof** on the board, and *Translate and print it* at the top of
+[This issue](https://emkay.ai/news/this-issue.html), where the languages stand too:
 
 1. **`translate danish`** when nothing more will be changed in the English. It is done at once and takes about ten minutes. Read it, and put right what sounds wrong.
 2. **`translate`** the day before it is printed. All the other languages go off together, which costs half and takes from some minutes to a few hours. The issue tells when they are there.
