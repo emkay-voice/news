@@ -2,7 +2,7 @@
 const folds = [...document.querySelectorAll('.fold')], all = document.getElementById('all');
 if (all && folds.length) {
   all.hidden = false;
-  const name = () => { all.textContent = folds.every(f => f.open) ? 'Fold everything up' : 'Unfold everything'; };
+  const name = () => { all.textContent = folds.every(f => f.open) ? all.dataset.open : all.dataset.shut; };
   all.addEventListener('click', () => { const open = !folds.every(f => f.open); folds.forEach(f => { f.open = open; }); name(); });
   folds.forEach(f => f.addEventListener('toggle', name));
 }

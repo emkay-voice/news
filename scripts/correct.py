@@ -109,6 +109,9 @@ def paper(issue, root=ROOT):
     if issue_is_idea(issue):
         path = stories.find(issue["number"], root)
         return (str(issue["number"]), {str(path.relative_to(root)): path.read_text()}, [str(path.relative_to(root))] if path.parent.name == "stories" else []) if path else None
+    lang = re.search(r"\b(this-issue|next-issue|issue-\d+)\.([a-z]{2}(?:-[a-z]{2})?)\b", f"{issue['title']}\n{issue.get('body') or ''}")
+    if lang and lang[2] in build.LANGUAGES and (root / f"translations/{lang[2]}.json").exists():         # something wrong in a translation
+        return lang[0], {f"translations/{lang[2]}.json": (root / f"translations/{lang[2]}.json").read_text()}, []
     name = next(iter(re.findall(r"\b(?:issue|trial)-\d+\b", f"{issue['title']}\n{issue.get('body') or ''}")), "")
     path = find(name, root)
     if not path:
@@ -118,6 +121,17 @@ def paper(issue, root=ROOT):
     own = [f"stories/{i}.md" for i in head.get("stories") or []]
     files |= {p: (root / p).read_text() for p in [*own, *(f"stories/{i}.md" for i in head.get("egg") or []), *([f"articles/{head['article']}.md"] if head.get("article") else [])]}
     return name, files, own or list(range(1, len(blocks(files[str(path.relative_to(root))])) + 1))
+
+
+def holds(path, text, old):
+    return any(old in v for v in json.loads(text).values()) if path.endswith(".json") else old in text
+
+
+def swap(path, text, old, new):
+    """In a translation only the translated words are changed, never the English they belong to."""
+    if not path.endswith(".json"):
+        return text.replace(old, new)
+    return json.dumps({k: v.replace(old, new) for k, v in json.loads(text).items()}, ensure_ascii=False, indent=1) + "\n"
 
 
 def rest(files, which):
@@ -254,7 +268,7 @@ def think(number, out, ask=claude, look=get, camera=None, draft=False):
     known, want = "\n".join([*files.values(), said, *(r["readme"] for s in all_of for r in s["repos"])]), []
     for c in got["changes"]:
         if c["do"] == "text":
-            if not c["old"] or not any(c["old"] in t for t in files.values()):
+            if not c["old"] or not any(holds(p, t, c["old"]) for p, t in files.items()):
                 edits["not"].append(f"{c['done']} (the words to change were not found: “{c['old'][:80]}”)")
             elif bad := proven(c["new"], known, known):
                 edits["not"].append(f"{c['done']} (nobody has said this: {', '.join(bad)})")
@@ -338,9 +352,9 @@ def place(out, root=ROOT):
     if edits["files"] and not files:
         edits["not"].append("It has been printed or taken away in the meantime")
     for old, text in edits["text"] if files else []:
-        if not any(old in t for t in files.values()):
+        if not any(holds(p, t, old) for p, t in files.items()):
             edits["not"].append(f"“{old[:80]}” is no longer there")
-        files = {p: t.replace(old, text) for p, t in files.items()}
+        files = {p: swap(p, t, old, text) for p, t in files.items()}
     for which, values in edits["set"] if files else []:
         values = {k: " ".join(v.split()) for k, v in values.items()}
         if isinstance(which, str):
