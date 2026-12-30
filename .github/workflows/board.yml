@@ -1,0 +1,37 @@
+name: Follow the board
+
+# Carries the board "Emkay Out Loud" over to the milestones here, and moves the cards that something has happened to: an idea that
+# has a text now goes to Drafted. The pages follow when the milestones change. It runs when the writer is done and when we do
+# something with an issue. GitHub tells nobody when a card is moved by hand: press Run workflow then, or wait for the clock,
+# which GitHub is often late with.
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  workflow_run:
+    workflows: ["A story in its issue", "Write an issue", "Proof"]
+    types: [completed]
+  schedule:
+    - cron: "9-59/15 * * * *"
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: board
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # the script lives with the other tools for our boards
+      - uses: actions/checkout@v4
+        with:
+          repository: emkay-voice/design
+          ref: main
+          persist-credentials: false
+      - run: python3 tools/out_loud.py | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TOKEN }}
