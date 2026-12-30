@@ -73,6 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
       actions: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -83,6 +84,10 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
       - uses: actions/download-artifact@v4
         with:
           name: out
@@ -91,14 +96,25 @@ jobs:
           [[ "$NAME" =~ ^(issue|trial)-[0-9]+$ ]]
           # someone corrected the draft in the meantime: leave theirs alone
           git diff --quiet "$START" HEAD -- "_drafts/$NAME.md"
-          mkdir -p _drafts static/img
+          mkdir -p _drafts stories articles static/img
+          # the stories the writer chose itself get an issue each; a trial's don't
+          case "$NAME" in issue-*) python scripts/stories.py adopt /tmp/out "$NAME" > /tmp/new;; esac
+          new=$(cd /tmp/out && ls stories articles 2>/dev/null | grep -oE '^[0-9]+' | sort -u || true)
           cp "/tmp/out/_drafts/$NAME.md" "_drafts/$NAME.md"
+          # one that was written in the meantime stays
+          cp -n /tmp/out/stories/*.md stories/ 2>/dev/null || true
+          cp -n /tmp/out/articles/*.md articles/ 2>/dev/null || true
           find /tmp/out/static/img \( -name '*.png' -o -name '*.jpg' \) -exec cp {} static/img/ \; 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add "_drafts/$NAME.md" static/img
+          git add "_drafts/$NAME.md" stories articles static/img
           git commit -qm "Draft of $NAME"
+          git pull -q --rebase origin main
           git push -q
+          for n in $new; do
+            python scripts/stories.py tell "$n"
+            gh issue edit "$n" --add-label drafted
+          done
           gh workflow run deploy.yml --ref main
           case "$NAME" in issue-*) gh workflow run proof.yml --ref main;; esac
           echo "Read it in a few minutes: https://emkay.ai/news/proof-$NAME.html" >> "$GITHUB_STEP_SUMMARY"

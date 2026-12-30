@@ -1,0 +1,128 @@
+name: A story in its issue
+
+# The label "write a draft" on an idea has the story written, and a comment on an issue with a story puts right what is wrong.
+# The label "correction" is for the whole paper. Only when the one who does it can write in this repository, so people
+# outside emkay-voice can tell what is wrong but change nothing.
+on:
+  issues:
+    types: [opened, labeled]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  think:
+    if: >
+      github.event.sender.type == 'User' && !github.event.issue.pull_request && (
+        (github.event.action == 'labeled' && github.event.label.name == 'write a draft') ||
+        (github.event.action == 'opened' && contains(github.event.issue.labels.*.name, 'correction')) ||
+        (github.event.action == 'created' && (contains(github.event.issue.labels.*.name, 'correction') || contains(github.event.issue.labels.*.name, 'idea'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: read
+      id-token: write   # signs in to Claude without a stored key: only this repo, only main
+    outputs:
+      go: ${{ steps.who.outputs.go }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NUMBER: ${{ github.event.issue.number }}
+      WHO: ${{ github.event.sender.login }}
+      DRAFT: ${{ github.event.action == 'labeled' && 'draft' || '' }}
+      WHOLE: ${{ contains(github.event.issue.labels.*.name, 'correction') && 'yes' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - id: who
+        run: |
+          can=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$WHO/permission" --jq .permission)
+          case "$can" in admin|write) ;; *) echo "Not one of us, so nothing is changed"; exit 0;; esac
+          # before the story is written, a comment is a note for the writer
+          if [ -n "$DRAFT$WHOLE" ] || [ -e "stories/$NUMBER.md" ] || [ -e "articles/$NUMBER.md" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.who.outputs.go == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.who.outputs.go == 'yes'
+        run: |
+          pip install -r requirements.txt -r requirements-pictures.txt
+          python -m playwright install --with-deps chromium
+      - if: steps.who.outputs.go == 'yes'
+        run: python scripts/correct.py think "$NUMBER" out $DRAFT
+        env:
+          CLAUDE_MODEL: claude-opus-5-6
+          # names, not secrets: the rule only lets this repo's main branch in
+          CLAUDE_RULE: ${{ vars.CLAUDE_RULE }}
+          CLAUDE_ORGANIZATION: fb108dfe-b893-4d2f-ad16-ee482e5ea7b9
+          CLAUDE_ACCOUNT: svac_01LJXS72Xaj4EFG9MVqw51gx
+          CLAUDE_WORKSPACE: wrkspc_01KAZQvEA2MzCwzFLA3QnTbF
+      - if: steps.who.outputs.go == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out
+
+  place:
+    needs: think
+    if: needs.think.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      NUMBER: ${{ github.event.issue.number }}
+      WHOLE: ${{ contains(github.event.issue.labels.*.name, 'correction') && 'yes' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pillow
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: /tmp/out
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp /tmp/out/edits.json /tmp/edits.json
+          # two at once: the slower one starts again from the texts as they are by then
+          for try in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp /tmp/edits.json /tmp/out/edits.json
+            python scripts/correct.py place /tmp/out
+            mkdir -p stories articles
+            git add -A _drafts _posts stories articles static/img
+            if git diff --cached --quiet; then break; fi
+            git commit -qm "Put right (#$NUMBER)"
+            if git push -q origin HEAD:main; then pushed=yes; break; fi
+            sleep $((try * 3))
+          done
+          python scripts/stories.py tell "$NUMBER" /tmp/out/answer.md
+          python scripts/correct.py labels "$NUMBER" /tmp/out
+          if [ "${pushed:-}" = yes ]; then
+            gh workflow run deploy.yml --ref main
+            if [ -n "$WHOLE" ] && ! grep -q "Not done:" /tmp/out/answer.md; then gh issue close "$NUMBER"; fi
+          fi
+
+  sorry:
+    needs: [think, place]
+    if: failure() && needs.think.outputs.go == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - run: gh issue comment "$NUMBER" -R "$GITHUB_REPOSITORY" --body "Something went wrong, and nothing is changed. [See what happened]($RUN). Write here to try again, or put the label on again."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUMBER: ${{ github.event.issue.number }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
