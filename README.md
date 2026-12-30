@@ -7,7 +7,8 @@
 
 | Where is it? | |
 |---|---|
-| **The next issue, as it looks now** | **[emkay.ai/news/next.html](https://emkay.ai/news/next.html)** |
+| **This issue**, the one being made, as it looks now | **[emkay.ai/news/this-issue.html](https://emkay.ai/news/this-issue.html)** |
+| The one after that | [emkay.ai/news/next-issue.html](https://emkay.ai/news/next-issue.html) |
 | The plan: what goes in, and when | [The board](https://github.com/orgs/emkay-voice/projects/2) |
 | One story, and what to change in it | its [issue](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea) |
 | How it all works | [docs/how-it-works.md](docs/how-it-works.md) |

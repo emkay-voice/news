@@ -54,13 +54,22 @@ def gathered(post, body, root):
             f"{teaser(first)}\n\n## {title}\n{lead}" + ("\n\n## New this month\n\n" + "\n\n".join(texts[1:]) if texts[1:] else "") + f"{egg}\n\n{rest.strip()}")
 
 
-def load(path):
+def load(path, chosen=None):
+    """An issue. chosen: what the board says is in it, which goes before what stands in the file."""
     _, front, body = path.read_text().split("---\n", 2)
-    post = yaml.safe_load(front) or {}
+    return whole(yaml.safe_load(front) or {}, body, path.stem, path.parent.parent, chosen)
+
+
+def whole(post, body, slug, root, chosen=None):
+    if chosen is not None:
+        lead = [str(i) for i in post.get("stories") or []][:1]
+        post = {**{k: v for k, v in post.items() if k not in ("stories", "egg", "article")}, **chosen}
+        if str(post.get("photo", "")).endswith("-front.jpg") and lead != post["stories"][:1]:
+            post["photo"] = "phone.jpg"         # that one shows another story
     if post.get("stories"):
-        post, body = gathered(post, body, path.parent.parent)
+        post, body = gathered(post, body, root)
     day = post["date"] if isinstance(post["date"], date) else date.fromisoformat(str(post["date"])[:10])
-    return {**post, "day": day, "slug": path.stem, "body": body.strip()}
+    return {**post, "day": day, "slug": slug, "body": body.strip()}
 
 
 def html(text):
@@ -249,16 +258,22 @@ def feed(site, every):
             f'<description>{escape(site["description"])}</description><language>en</language>{items}</channel></rss>\n')
 
 
-def upcoming(site, names):
-    """next.html, an address one can remember: it leads to the proof of the issue that is being made, or else to the newest trial."""
-    number = lambda name: int(name.split("-")[1])
-    issues, trials = sorted((n for n in names if n.startswith("issue-")), key=number), sorted((n for n in names if n.startswith("trial-")), key=number)
-    if name := (issues[:1] or trials[-1:] or [""])[0]:
-        return f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>The next issue</title><meta http-equiv="refresh" content="0;url=proof-{name}.html"><a href="proof-{name}.html">The next issue</a>'
-    return page(site, "The next issue", f'<section class="band"><div class="in"><h1>Not begun yet</h1><p>What it will be made of is on <a href="{stories.BOARD}">the board</a>.</p></div></section>', path="next.html", proof=" ")
+def planned(root=ROOT, ask=None):
+    """What the board has under This issue and Next issue: [{name, chosen: for load(), waiting: [(number, title)] that have no text yet}]."""
+    import collect
+    rows, coming = collect.board(ask or collect.get)
+    out = []
+    for n in (coming, coming + 1) if coming else ():
+        here = [i for number, i in rows if number == n]
+        written = [i for i in here if stories.find(i["number"], root)]
+        eggs = [str(i["number"]) for i in written if "egg" in {x["name"] for x in i["labels"]}]
+        long = [str(i["number"]) for i in written if (root / f"articles/{i['number']}.md").exists()]
+        chosen = {"stories": [i for i in (str(w["number"]) for w in written) if i not in eggs + long], **({"egg": eggs} if eggs else {}), **({"article": long[0]} if long else {})}
+        out.append({"name": f"issue-{n}", "chosen": chosen, "waiting": [(i["number"], i["title"]) for i in here if i not in written]})
+    return out
 
 
-def build(root=ROOT, out=None):
+def build(root=ROOT, out=None, plan=()):
     site, out = yaml.safe_load((root / "site.yaml").read_text()), out or root / "_site"
     every = sorted((load(p) for p in (root / "_posts").glob("*.md")), key=lambda p: p["day"], reverse=True)
     shutil.rmtree(out, ignore_errors=True)
@@ -271,17 +286,34 @@ def build(root=ROOT, out=None):
 
     for p in every:
         paper(p, f"{p['slug']}.html")
-    for path in sorted((root / "_drafts").glob("*.md")):
-        kind = "Trial: written to try the writer, and never printed" if path.stem.startswith("trial-") else "Proof: not printed yet"
-        post = {**load(path), "fix": f"{site['repo']}/issues/new?template=correct.yml"}
+    on_board = {p["name"]: p for p in plan}
+
+    def proof(post, path, kind, name, more=""):
+        post = {**post, "fix": f"{site['repo']}/issues/new?template=correct.yml"}
         by = post.get("written_by")
-        paper(post, f"proof-{path.stem}.html", f'<p class="proof"><b>{kind}</b>{f" · {escape(by)}" if by else ""} · <a href="{escape(wrong(post, path.stem))}">Tell the writer what is wrong</a> · '
-              f'<a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it yourself</a> · <a href="{stories.BOARD}">The board</a></p>')
+        paper(post, path, f'<p class="proof"><b>{kind}</b>{f" · {escape(by)}" if by else ""} · <a href="{escape(wrong(post, name))}">Tell the writer what is wrong</a> · <a href="{stories.BOARD}">The board</a>{more}</p>')
+
+    for path in sorted((root / "_drafts").glob("*.md")):
+        there = on_board.get(path.stem, {}).get("chosen")
+        proof(load(path, there if there and there["stories"] else None), f"proof-{path.stem}.html",
+              "Trial: written to try the writer, and never printed" if path.stem.startswith("trial-") else "Proof: not printed yet", path.stem,
+              f' · <a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it yourself</a>')
+    for p, path, kind in zip([*plan, None, None], ("this-issue.html", "next-issue.html"), ("This issue", "Next issue")):
+        waiting = "".join(f' · <a href="{site["repo"]}/issues/{n}">{escape(title)}</a>' for n, title in p["waiting"]) if p else ""
+        waiting = f"<br>No text yet{waiting}" if waiting else ""
+        if not p or not p["chosen"]["stories"]:
+            long = p["chosen"].get("article") if p else ""
+            says = "only the long article so far" if long else "nothing to read yet"
+            (out / path).write_text(page(site, kind, f'<section class="band"><div class="in"><h1>{kind}: {says}</h1><p>What goes in is on <a href="{stories.BOARD}">the board</a>.</p></div></section>'
+                                         + (essay(long) if long else ""), path=path, proof=f'<p class="proof"><b>{kind}</b>{waiting}</p>'))
+            continue
+        draft, n = root / f"_drafts/{p['name']}.md", p["name"].split("-")[1]
+        post = load(draft, p["chosen"]) if draft.exists() else whole({"date": date.today(), "number": f"Issue {n}", "photo": "phone.jpg", "hello": "Hi, I’m Emkay! This one is still being made."}, "", p["name"], root, p["chosen"])
+        proof(post, path, f"{kind}: not printed yet", p["name"], waiting)
     if every:
         paper(every[0], "index.html")
     else:
         (out / "index.html").write_text(page(site, "", '<section class="band"><div class="in"><h1>The first issue is on its way</h1><p>Come back soon.</p></div></section>', proof=" "))
-    (out / "next.html").write_text(upcoming(site, [p.stem for p in (root / "_drafts").glob("*.md")]))
     rows = "".join(f'<li><a href="{p["slug"]}.html">{escape(p["title"])}</a> – {p["day"].day} {p["day"]:%B %Y}</li>' for p in every) or "<li>None yet</li>"
     (out / "archive.html").write_text(page(site, "Earlier issues", f'<section class="band"><div class="in"><h1>Earlier issues</h1><ul>{rows}</ul></div></section>', path="archive.html"))
     (out / "feed.xml").write_text(feed(site, every))
@@ -293,5 +325,10 @@ import spoken  # noqa: E402 - they use the functions above
 import stories  # noqa: E402
 
 if __name__ == "__main__":
-    build()
+    try:
+        board = planned()
+    except (OSError, ValueError) as why:        # GitHub doesn't answer: the pages are as the drafts have them
+        print("the board not read:", why, file=sys.stderr)
+        board = []
+    build(plan=board)
     print(*sorted(p.name for p in (ROOT / "_site").glob("*.html")), file=sys.stderr)

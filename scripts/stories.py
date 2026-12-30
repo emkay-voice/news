@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "emkay-voice/news"
-NEXT = "https://emkay.ai/news/next.html"          # always the issue that is being made
+THIS = "https://emkay.ai/news/this-issue.html"          # what is under This issue on the board
 BOARD = "https://github.com/orgs/emkay-voice/projects/2"
 MARK = "<!-- the story as it is now -->"
 WRITER = "github-actions[bot]"        # the name the workflows write under
@@ -75,7 +75,7 @@ def tell(number, answer="", root=ROOT, ask=gh):
         if title != issue["title"]:
             ask("-X", "PATCH", f"repos/{REPO}/issues/{number}", body={"title": title})
         body = (f"{MARK}\n<!-- idea: {idea} -->\n✍️ **From the writer**\n\n{shown(text, sha)}\n---\n*Something to change? Write it here in your own words.* · "
-                f"[The whole issue]({NEXT}) · [The board]({BOARD})")
+                f"[This issue]({THIS}) · [The board]({BOARD})")
         if old and old["user"]["login"] != WRITER:         # it was put in by hand: the writer signs its own
             ask("-X", "DELETE", f"repos/{REPO}/issues/comments/{old['id']}")
             old = None
