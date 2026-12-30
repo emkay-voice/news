@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build  # noqa: E402
+import claude  # noqa: E402
 import correct  # noqa: E402
 import translate  # noqa: E402
 
@@ -125,3 +126,35 @@ def test_a_translation_is_corrected_from_an_issue(tmp_path):
     assert correct.holds(path, text, "DA It asks") and not correct.holds(path, text, '"It asks, and')
     new = json.loads(correct.swap(path, text, "It asks", 'Den "spørger"'))
     assert new["It asks, and you answer."] == 'DA Den "spørger", and you answer.!'
+
+
+def test_all_the_languages_at_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(translate, "AT_ONCE", 200)
+    plan, sent = paper(tmp_path), []
+
+    def send(questions, until):
+        sent.append(len(questions))
+        def one(q):
+            if "Translate every text to Français" in q[0]:
+                return RuntimeError("expired")
+            return ask(*q) if "Dansk" in q[0] else {k: [] for k in q[1]["properties"]}
+        return [one(q) for q in questions]
+    report = translate.run(build.this(plan, tmp_path), ["da", "fr"], tmp_path / "out", None, skills, tmp_path, lambda jobs: claude.together(jobs, send))
+    translate.place(tmp_path / "out", tmp_path)
+    assert len(sent) <= 4 and sent[0] > 4 and sent[0] % 2 == 0         # everybody's first question goes in the first batch
+    assert "DA It asks, and you answer.!" in json.loads((tmp_path / "translations/da.json").read_text()).values()
+    assert any("got no answer (expired)" in r for r in report)
+    missing = translate.left(build.this(plan, tmp_path), tmp_path)
+    assert "da" not in missing and missing["fr"] > 10
+
+
+def test_a_batch(monkeypatch):
+    asked, looks = [], iter(['{"id": "b", "processing_status": "in_progress"}', '{"id": "b", "processing_status": "ended", "results_url": "https://x/r"}',
+                             '{"custom_id":"q1","result":{"type":"errored"}}\n{"custom_id":"q0","result":{"type":"succeeded","message":{"content":[{"type":"text","text":"{\\"a\\": 1}"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":4}}}}'])
+    monkeypatch.setattr(claude, "who", dict)
+    monkeypatch.setattr(claude, "post", lambda url, body, **h: asked.append(body) or {"id": "b", "processing_status": "in_progress"})
+    monkeypatch.setattr(claude, "fetch", lambda url: next(looks))
+    monkeypatch.setattr(claude, "halved", [0, 0])
+    got = claude.answers([("one", {}, "s"), ("two", {}, "s")], 9e9 + 1e9, 0)
+    assert got[0] == {"a": 1} and str(got[1]) == "errored" and claude.halved == [10, 4]
+    assert [q["custom_id"] for q in asked[0]["requests"]] == ["q0", "q1"]

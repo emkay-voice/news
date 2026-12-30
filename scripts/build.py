@@ -249,7 +249,7 @@ def essay(name):
     title, about, body = article(name)
     first, mark, rest = body.partition("\n## ")
     return (f'<section class="band think" id="think"><div class="in"><div class="side"><p class="kind">{t("Thinking out loud")}</p><h2>{inline(title)}</h2>'
-            f'<p>{inline(about)}</p></div><div class="essay">{html(first)}{fold(t("The rest of the article"), mark + rest) if mark else ""}</div></div></section>')
+            f'<p>{inline(about)}</p></div><div class="essay">{html(first)}{fold("The rest of the article", mark + rest) if mark else ""}</div></div></section>')
 
 
 def shelf(post):

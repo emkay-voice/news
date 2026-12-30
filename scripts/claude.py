@@ -1,11 +1,15 @@
 """Talks to Claude from GitHub Actions, without a stored key. The same way as OVOS Klondike Nugget does it."""
 import json
 import os
+import threading
+import time
 import urllib.error
 import urllib.request
 
 MODEL = os.environ.get("CLAUDE_MODEL") or "claude-opus-5-6"
 spent = [0, 0]      # tokens in and out
+halved = [0, 0]     # the same, at half price
+BATCHES = "https://api.anthropic.com/v1/messages/batches"
 
 TEXT = {"type": "string"}
 YES = {"type": "boolean"}
@@ -47,12 +51,91 @@ def sign_in():
 
 def claude(task, schema, style):
     """One question, answered as JSON of the given shape. Claude has no tools. The task is text, or a list of texts and pictures."""
-    answer = post("https://api.anthropic.com/v1/messages", {
-        "model": MODEL, "max_tokens": 16000, "system": style, "messages": [{"role": "user", "content": task}],
-        "output_config": {"format": {"type": "json_schema", "schema": schema}}},
-        **{"authorization": f"Bearer {sign_in()}", "anthropic-version": "2026-10-21"})
-    spent[0] += answer["usage"]["input_tokens"]
-    spent[1] += answer["usage"]["output_tokens"]
+    return read(post("https://api.anthropic.com/v1/messages", question(task, schema, style), **who()), spent)
+
+
+def question(task, schema, style):
+    return {"model": MODEL, "max_tokens": 16000, "system": style, "messages": [{"role": "user", "content": task}], "output_config": {"format": {"type": "json_schema", "schema": schema}}}
+
+
+def who():
+    return {"authorization": f"Bearer {sign_in()}", "anthropic-version": "2026-10-21"}
+
+
+def read(answer, count):
+    count[0] += answer["usage"]["input_tokens"]
+    count[1] += answer["usage"]["output_tokens"]
     if answer["stop_reason"] != "end_turn":
         raise SystemExit(f"Claude stopped early: {answer['stop_reason']}")
     return json.loads([b["text"] for b in answer["content"] if b["type"] == "text"][-1])
+
+
+def fetch(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=who()), timeout=300) as answer:
+        return answer.read().decode()
+
+
+def answers(questions, until, every=60):
+    """Sends all the questions in one batch, which costs half, and waits for it. [answer, or the reason there is none]"""
+    batch = post(BATCHES, {"requests": [{"custom_id": f"q{n}", "params": question(*q)} for n, q in enumerate(questions)]}, **who())
+    print(f"{len(questions)} questions in {batch['id']}", flush=True)
+    while batch["processing_status"] != "ended":
+        if time.time() > until:
+            post(f"{BATCHES}/{batch['id']}/cancel", {}, **who())
+            return [TimeoutError("no answer in time")] * len(questions)
+        time.sleep(every)
+        try:
+            batch = json.loads(fetch(f"{BATCHES}/{batch['id']}"))
+        except (OSError, ValueError) as why:        # it is still there the next time
+            print("asked in vain:", why, flush=True)
+    out = [RuntimeError("no answer")] * len(questions)
+    for line in fetch(batch["results_url"]).splitlines():
+        got = json.loads(line)
+        n = int(got["custom_id"][1:])
+        try:
+            out[n] = read(got["result"]["message"], halved) if got["result"]["type"] == "succeeded" else RuntimeError(got["result"]["type"])
+        except (SystemExit, ValueError, LookupError) as why:
+            out[n] = RuntimeError(str(why))
+    return out
+
+
+def together(jobs, send=answers, hours=5):
+    """Runs all the jobs side by side. Each is a function that is given ask(), used as claude(). When everyone waits for an answer, their questions go off as one batch."""
+    until, turn, waiting, busy = time.time() + hours * 3600, threading.Condition(), [], len(jobs)
+
+    def ask(*question):
+        mine = {"question": question}
+        with turn:
+            waiting.append(mine)
+            turn.notify_all()
+            turn.wait_for(lambda: "answer" in mine)
+        if isinstance(mine["answer"], Exception):
+            raise mine["answer"]
+        return mine["answer"]
+
+    def work(job):
+        nonlocal busy
+        try:
+            job(ask)
+        finally:
+            with turn:
+                busy -= 1
+                turn.notify_all()
+
+    for job in jobs:
+        threading.Thread(target=work, args=(job,), daemon=True).start()
+    while True:
+        with turn:
+            turn.wait_for(lambda: len(waiting) == busy)
+            if not busy:
+                return
+            now, waiting[:] = list(waiting), []
+        try:
+            got = send([w["question"] for w in now], until)
+        except (SystemExit, Exception) as why:
+            got = [RuntimeError(str(why))] * len(now)
+        with turn:
+            for w, a in zip(now, got):
+                w["answer"] = a
+            turn.notify_all()
+            # those who were answered are at work again until they ask or are done
