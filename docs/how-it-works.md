@@ -14,12 +14,12 @@
 
 ## What goes in, and when
 
-Ideas are issues here with the label `idea`. The board [Emkay Out Loud](https://github.com/orgs/emkay-voice/projects/2) shows them in columns: *Issue 1*, *Issue 2*, *Later*. A column is the
-issue's milestone, so moving a card is all it takes.
+Ideas are issues here with the label `idea`. The list [Emkay Out Loud](https://github.com/orgs/emkay-voice/projects/2) shows them under *Issue 1*, *Issue 2* and *Later*. That is the
+issue's milestone: choose another one in the list, and it moves.
 
-- The writer takes everything in the column of the issue it writes, and fills up with its own choices. A trial takes the first column that is open. When an issue is out, close its milestone.
+- The writer takes everything under the issue it writes, and fills up with its own choices. A trial takes the first issue that is open. When an issue is out, close its milestone.
 - `top story` puts it on the front page. `long read` makes it the long article, *Thinking out loud*. Everything else is an ordinary story.
-- *Later*, and ideas in no column, are left alone.
+- *Later*, and ideas without a milestone, are left alone.
 - The text of the idea, our comments on it, and the repositories and Discussions it links to are what the story is made of. The more there is, the better it gets.
 
 Without a `long read`, the first article in `articles/` that hasn't been printed goes in. A long article the writer has made is only a first draft: what it says in the first person must be Andreas' own.

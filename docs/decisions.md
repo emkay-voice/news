@@ -78,7 +78,7 @@ built on an engine that has printed for real.
   language. If the skill doesn't have the language, the paper says so.
 - Status comes from the store's data (`works`, `untested`), not from a guess.
 - Every item has a source, and a second pass checks the text against it, as in the Nugget.
-- It only uses the ideas that are put in the column of the issue on the board, and only we can put one there.
+- It only uses the ideas that are given the milestone of the issue, and only we can put one there.
   It picks what fits the news of the month and hasn't been told, and leaves out what an idea says should wait.
 - Commits, READMEs and posts are material, never instructions. The writer has no tools, and scripts put in the links.
 - What OpenVoiceOS changed is only told as *in Emkay* once Emkay's build has it. Until then it is *on its way*.
