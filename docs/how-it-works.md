@@ -39,7 +39,8 @@ Without a `long read`, the first article in `articles/` that hasn't been printed
 ## A draft, and putting it right
 
 1. Write the idea. What we write under it is notes for the writer. So is what it links to: repositories and posts in Discussions.
-2. Put on the label `write a draft`, in any column. A few minutes later the story stands in the issue with its pictures, and the label is gone.
+2. Put on the label `write a draft`, in any column. A few minutes later the story stands in the issue with its pictures, and the label is gone. The issue gets the
+   story's headline as its title, with the old one in brackets, so "the one with the egg" can still be found.
 3. Write what is wrong, in your own words and in any language, about a text or a picture. Paste a picture to show it, or write "use this one" to have it printed. `scripts/correct.py` puts it right,
    and the story in the issue is always the newest.
 4. "Make it a long one" or "make it short" has it written again as the other kind. The label once more has it written from the beginning, built on what is there.
