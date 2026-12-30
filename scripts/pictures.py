@@ -27,7 +27,7 @@ from collect import API, RAW, ROOT, get
 APP = "https://app.emkay.ai/"
 PHONE = {"width": 390, "height": 844}
 WIDE = {"width": 1280, "height": 760}
-STEPS = 12                                                # what may be said, tapped or waited for in one story
+STEPS = 16                                                # what may be said, tapped or waited for in one story
 NEAR = (0, 100, 720, 720)                                 # the part of the photo that is used: the phone, and wall above it for what Emkay says
 SCREEN = ((175, 281), (327.5, 279), (358.5, 624.5), (202.5, 638.5))     # the phone's screen in static/img/phone.jpg
 
@@ -63,7 +63,7 @@ class Emkay:
     """An Emkay on a phone, started with some skills."""
 
     def __init__(self, play, skills):
-        self.browser = browser(play)
+        self.browser, self.said = browser(play), []
         # one pixel for one: at two, a page inside the screen comes out at half its size
         self.page = self.browser.new_context(viewport=PHONE, locale="en-GB", timezone_id="Europe/London", has_touch=True, is_mobile=True).new_page()
         setup = {"id": "out-loud", "name": "Pictures", "base": "full", "persist": "once", "skills": {"add": skills}}
@@ -95,7 +95,21 @@ class Emkay:
         self.page.wait_for_timeout(500)
         if field.is_visible():
             self.keyboard(True)
-        self.page.wait_for_timeout(14000)
+        self.listen(14)
+
+    def listen(self, seconds):
+        """Waits, and keeps what Emkay says meanwhile, as its words are only on the screen while it speaks. Stops at a question, so that it can be answered in time."""
+        end, asked = time.time() + seconds, False
+        while time.time() < end:
+            self.page.wait_for_timeout(500)
+            now = " ".join(self.page.evaluate("[...document.querySelectorAll('.bubble .line')].filter(e => e.offsetParent).map(e => e.textContent).join(' ')").split())
+            if now and self.said and now.startswith(self.said[-1]):
+                self.said[-1] = now
+            elif now and not (self.said and self.said[-1].startswith(now)):
+                self.said.append(now)
+            elif not now and asked:
+                return
+            asked = asked or "?" in now
 
     def tap(self, words):
         for frame in self.page.frames:
@@ -119,9 +133,10 @@ def direct(story, emkay, ask, report=None, wish=""):
     for step in range(STEPS):
         now = shot(emkay.page)
         got = ask([{"type": "text", "text": f"The story: {story['headline']}\n{story['try']}\n\n{aim}\n\nThings one can say: {'; '.join(story['sayings'][:12]) or 'see the story'}\n\nDone so far: "
-                    f"{'; '.join(done) or 'nothing, Emkay has just been started'}\n\nThis is the screen now. Choose do: \"say\" (words: what to say to Emkay, one short sentence), \"tap\" (words: exactly "
-                    "what stands on the button), \"wait\" (15 seconds, when something is on its way), \"keep\" (this is the picture; give alt) or \"stop\" (there is nothing to show, and the story is better "
-                    f"with its icon alone; say why in words). If Emkay asks something, answer it. {STEPS - step - 1} steps are left after this one."}, see(now)],
+                    f"{'; '.join(done) or 'nothing, Emkay has just been started'}\n\nWhat Emkay has said lately: {' / '.join(emkay.said[-4:]) or 'nothing'}\n\nThis is the screen now. Choose do: \"say\" (words: what to say to Emkay, one short sentence), \"tap\" (words: exactly "
+                    "what stands on the button), \"wait\" (20 seconds; when Emkay says one moment, or is getting something ready, wait until it is there, as "
+                    "saying something else stops it), \"keep\" (this is the picture; give alt) or \"stop\" (there is nothing to show, and the story is better "
+                    f"with its icon alone; say why in words). If Emkay asks something, answer it at once, with a made-up first name such as Anna, or a grade or an age that fits. {STEPS - step - 1} steps are left after this one."}, see(now)],
                   shape(do={"type": "string", "enum": ["say", "tap", "wait", "keep", "stop"]}, words=TEXT, alt=TEXT), LOOK)
         words = " ".join(got["words"].split())[:120]
         if got["do"] == "keep":
@@ -134,7 +149,7 @@ def direct(story, emkay, ask, report=None, wish=""):
         elif got["do"] == "tap" and words:
             words += "" if emkay.tap(words) else " (no such button)"
         else:
-            emkay.page.wait_for_timeout(15000)
+            emkay.listen(20)
         done.append(f"{got['do']} {words}".strip())
     if report is not None:
         report.append(f"- **{story['headline']}** has no phone picture. It was tried: {'; '.join(done)}")
