@@ -12,7 +12,24 @@
 6. **`scripts/build.py`** builds the site. **`scripts/spoken.py`** puts each issue beside it as data, for a skill that reads it aloud: `issues.json` lists
    them, and each has its stories in plain words with their pictures.
 
-*Thinking out loud* is not written this way. Those articles are in `articles/`, written together with Andreas, and the writer puts in the first one that hasn't been printed.
+## What goes in, and when
+
+Ideas are issues here with the label `idea`. The board [Emkay Out Loud](https://github.com/orgs/emkay-voice/projects/2) shows them in columns: *Issue 1*, *Issue 2*, *Later*. A column is the
+issue's milestone, so moving a card is all it takes.
+
+- The writer takes everything in the column of the issue it writes, and fills up with its own choices. A trial takes the first column that is open. When an issue is out, close its milestone.
+- `top story` puts it on the front page. `long read` makes it the long article, *Thinking out loud*. Everything else is an ordinary story.
+- *Later*, and ideas in no column, are left alone.
+- The text of the idea, our comments on it, and the repositories and Discussions it links to are what the story is made of. The more there is, the better it gets.
+
+Without a `long read`, the first article in `articles/` that hasn't been printed goes in. A long article the writer has made is only a first draft: what it says in the first person must be Andreas' own.
+
+## When something is wrong
+
+Every story in a proof has a link, **Something wrong here?** It opens an issue where the place is filled in. Say what is wrong in your own words, in any language, about a text or a picture. Paste a
+picture to show it, or write "use this one" to have it printed. `scripts/correct.py` puts it right, answers in the issue with the new picture, and closes it. Not right yet? Write again in the same issue.
+
+Only people who can write in this repository can have something changed. An issue from anybody else stays open until one of us writes in it.
 
 A **trial** (`trial-1`) goes the same way as far as the proof, and can't be printed.
 

@@ -1,0 +1,20 @@
+name: Something is wrong in the paper
+description: Say what is wrong and what it should be, in your own words. The writer puts it right when somebody from emkay-voice asks.
+labels: [correction]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Which issue, and which story. The link in a proof fills it in.
+      placeholder: issue-1, story 3
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what should it be
+      description: >
+        Any language. For a picture, say what should be seen in it. You can paste a picture here too, to show what is wrong, or to have it used: then write "use this one".
+    validations:
+      required: true
