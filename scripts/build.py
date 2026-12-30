@@ -248,6 +248,15 @@ def feed(site, every):
             f'<description>{escape(site["description"])}</description><language>en</language>{items}</channel></rss>\n')
 
 
+def upcoming(site, names):
+    """next.html, an address one can remember: it leads to the proof of the issue that is being made, or else to the newest trial."""
+    number = lambda name: int(name.split("-")[1])
+    issues, trials = sorted((n for n in names if n.startswith("issue-")), key=number), sorted((n for n in names if n.startswith("trial-")), key=number)
+    if name := (issues[:1] or trials[-1:] or [""])[0]:
+        return f'<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>The next issue</title><meta http-equiv="refresh" content="0;url=proof-{name}.html"><a href="proof-{name}.html">The next issue</a>'
+    return page(site, "The next issue", f'<section class="band"><div class="in"><h1>Not begun yet</h1><p>What it will be made of is on <a href="{stories.BOARD}">the board</a>.</p></div></section>', path="next.html", proof=" ")
+
+
 def build(root=ROOT, out=None):
     site, out = yaml.safe_load((root / "site.yaml").read_text()), out or root / "_site"
     every = sorted((load(p) for p in (root / "_posts").glob("*.md")), key=lambda p: p["day"], reverse=True)
@@ -266,11 +275,12 @@ def build(root=ROOT, out=None):
         post = {**load(path), "fix": f"{site['repo']}/issues/new?template=correct.yml"}
         by = post.get("written_by")
         paper(post, f"proof-{path.stem}.html", f'<p class="proof"><b>{kind}</b>{f" · {escape(by)}" if by else ""} · <a href="{escape(wrong(post, path.stem))}">Tell the writer what is wrong</a> · '
-              f'<a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it yourself</a></p>')
+              f'<a href="{site["repo"]}/edit/main/_drafts/{path.name}">Correct it yourself</a> · <a href="{stories.BOARD}">The board</a></p>')
     if every:
         paper(every[0], "index.html")
     else:
         (out / "index.html").write_text(page(site, "", '<section class="band"><div class="in"><h1>The first issue is on its way</h1><p>Come back soon.</p></div></section>', proof=" "))
+    (out / "next.html").write_text(upcoming(site, [p.stem for p in (root / "_drafts").glob("*.md")]))
     rows = "".join(f'<li><a href="{p["slug"]}.html">{escape(p["title"])}</a> – {p["day"].day} {p["day"]:%B %Y}</li>' for p in every) or "<li>None yet</li>"
     (out / "archive.html").write_text(page(site, "Earlier issues", f'<section class="band"><div class="in"><h1>Earlier issues</h1><ul>{rows}</ul></div></section>', path="archive.html"))
     (out / "feed.xml").write_text(feed(site, every))

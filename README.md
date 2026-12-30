@@ -5,6 +5,14 @@
 > **In the making.** Nothing is printed yet; the writer is being tried out. The first issue is planned for 8 January 2027.
 > What we have decided, and what is left to do, is in [docs/decisions.md](https://github.com/emkay-voice/news/blob/main/docs/decisions.md).
 
+| Where is it? | |
+|---|---|
+| **The next issue, as it looks now** | **[emkay.ai/news/next.html](https://emkay.ai/news/next.html)** |
+| The plan: what goes in, and when | [The board](https://github.com/orgs/emkay-voice/projects/2) |
+| One story, and what to change in it | its [issue](https://github.com/emkay-voice/news/issues?q=is%3Aissue+is%3Aopen+label%3Aidea) |
+| How it all works | [docs/how-it-works.md](docs/how-it-works.md) |
+| The paper | [emkay.ai/news](https://emkay.ai/news/) |
+
 ## One story, three depths
 
 | | |
