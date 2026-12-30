@@ -60,8 +60,14 @@ The way a story is written in Markdown stands at the top of `scripts/build.py`.
 
 ## In other languages
 
-When the English is right, *This issue* is translated. In [Actions → Translate the paper](https://github.com/emkay-voice/news/actions/workflows/translate.yml), press **Run workflow** and write the languages, such as `da`, `da de fr`, or
-`all`. The label `translate` on the *Proof: issue-N* issue does all of them. A few minutes later there is a language menu on the page, and each language has its own: `this-issue.da.html`.
+When the English is right, *This issue* is translated, with labels on the issue *Proof: issue-N*:
+
+1. **`translate danish`** when nothing more will be changed in the English. It is done at once and takes about ten minutes. Read it, and put right what sounds wrong.
+2. **`translate`** the day before it is printed. All the other languages go off together, which costs half and takes from some minutes to a few hours. The issue tells when they are there.
+3. **`publish now`** prints it. When something isn't translated, it says so first, and prints when the label is put on once more.
+
+It can also be done by hand: in [Actions → Translate the paper](https://github.com/emkay-voice/news/actions/workflows/translate.yml), press **Run workflow** and write the languages, such as `da`, `da de fr`, or
+`all`. Afterwards there is a language menu on the page, and each language has its own: `this-issue.da.html`.
 
 - `translations/<code>.json` has every English text with the translated one beside it. Only what isn't there is translated, so when a story is corrected, run it again: it costs that story and no more. Until then the corrected
   part stands in English, and the top of the page says how many there are.

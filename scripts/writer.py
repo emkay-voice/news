@@ -20,7 +20,7 @@ from pathlib import Path
 import yaml
 
 from build import layers, meta, teaser  # noqa: F401
-from claude import MODEL, TEXT, YES, claude, many, shape, source, spent
+from claude import MODEL, TEXT, YES, claude, halved, many, shape, source, spent
 from collect import API, RAW, ROOT, get
 from stories import parts as stories_parts
 
@@ -369,7 +369,8 @@ def fetch_icons(icons, folder, report):
 
 
 def price():
-    return f"Tokens: {spent[0]} in, {spent[1]} out" + (f", about ${(spent[0] * PRICE[MODEL][0] + spent[1] * PRICE[MODEL][1]) / 1e6:.2f}." if MODEL in PRICE else ".")
+    paid = [a + b / 2 for a, b in zip(spent, halved)]
+    return f"Tokens: {spent[0] + halved[0]} in, {spent[1] + halved[1]} out" + (f", about ${(paid[0] * PRICE[MODEL][0] + paid[1] * PRICE[MODEL][1]) / 1e6:.2f}." if MODEL in PRICE else ".")
 
 
 def main(argv=None):
