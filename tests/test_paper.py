@@ -233,15 +233,18 @@ def test_only_an_issue_can_be_printed(tmp_path):
 
 
 def test_an_issue_can_be_read_aloud(tmp_path):
+    """Every real issue, whether it is a proof or printed: this test is also run right after one was printed."""
     build.build(out=tmp_path / "site")
-    issue = json.loads((tmp_path / "site/proof-issue-1.json").read_text())
-    said = [x for s in issue["stories"] for part in ("try", "how", "hood") for x in s[part]]
-    assert issue["stories"][0]["section"] == "lead" and issue["stories"][0]["how"] and "Thinking out loud" in {s["section"] for s in issue["stories"]}
-    assert not [x for x in said if re.search(r"https?:|\]\(|\*\*|<\w|See the", x)]
-    assert "JoergZ2, in Discussions" in said        # who said it is said too
-    for s in issue["stories"]:
-        assert s["title"] and s["try"] and (not s["picture"] or (tmp_path / "site/img" / s["picture"].split("/")[-1]).exists())
-    assert json.loads((tmp_path / "site/issues.json").read_text()) == {"issues": []}      # a proof is in no list
+    printed = {p.stem for p in (ROOT / "_posts").glob("*.md")}
+    for name in [*printed, *(f"proof-{p.stem}" for p in (ROOT / "_drafts").glob("issue-*.md"))]:
+        issue = json.loads((tmp_path / f"site/{name}.json").read_text())
+        said = [x for s in issue["stories"] for part in ("try", "how", "hood") for x in s[part]]
+        assert issue["stories"][0]["section"] == "lead" and issue["stories"][0]["how"]
+        assert not [x for x in said if re.search(r"https?:|\]\(|\*\*|<\w|See the", x)]
+        for s in issue["stories"]:
+            assert s["title"] and s["try"] and (not s["picture"] or (tmp_path / "site/img" / s["picture"].split("/")[-1]).exists())
+    assert {i["id"] for i in json.loads((tmp_path / "site/issues.json").read_text())["issues"]} == printed      # a proof is in no list
+    assert build.spoken.words("> It works!\n>\n> – [Somebody, in Discussions](https://x.org)")[-1] == "Somebody, in Discussions"        # who said it is said too
 
 
 def test_the_cover_does_not_end_with_a_question():
