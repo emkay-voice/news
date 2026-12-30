@@ -367,7 +367,8 @@ def planned(root=ROOT, ask=None):
         eggs = [str(i["number"]) for i in written if "egg" in {x["name"] for x in i["labels"]}]
         long = [str(i["number"]) for i in written if (root / f"articles/{i['number']}.md").exists()]
         chosen = {"stories": [i for i in (str(w["number"]) for w in written) if i not in eggs + long], **({"egg": eggs} if eggs else {}), **({"article": long[0]} if long else {})}
-        out.append({"name": f"issue-{n}", "chosen": chosen, "waiting": [(i["number"], i["title"]) for i in here if i not in written]})
+        out.append({"name": f"issue-{n}", "chosen": chosen, "waiting": [(i["number"], i["title"]) for i in here if i not in written],
+                    "spare": [(i["number"], i["title"]) for i in written if str(i["number"]) in long[1:]]})
     if out:
         import collect
         proofs = {i["title"]: i["number"] for i in (ask or collect.get)(f"{collect.API}repos/{stories.REPO}/issues?state=open&labels=proof&per_page=100") if (i.get("user") or {}).get("login") == stories.WRITER}
@@ -434,6 +435,8 @@ def build(root=ROOT, out=None, plan=()):
     for p, path, kind in zip([*plan, None, None], ("this-issue.html", "next-issue.html"), ("This issue", "Next issue")):
         waiting = "".join(f' · <a href="{site["repo"]}/issues/{n}">{escape(title)}</a>' for n, title in p["waiting"]) if p else ""
         waiting = f"<br>No text yet{waiting}" if waiting else ""
+        if p and p.get("spare"):
+            waiting += "<br>There is one long article in each issue, the top one on the board. Not in this one" + "".join(f' · <a href="{site["repo"]}/issues/{n}">{escape(title)}</a>' for n, title in p["spare"])
         if not p or not p["chosen"]["stories"]:
             long = p["chosen"].get("article") if p else ""
             says = "only the long article so far" if long else "nothing to read yet"
