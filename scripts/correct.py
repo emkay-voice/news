@@ -393,7 +393,12 @@ def labels(number, edits, ask=stories.gh):
 
 if __name__ == "__main__":
     if sys.argv[1] == "think":
-        print(json.dumps(think(int(sys.argv[2]), Path(sys.argv[3]), draft=sys.argv[4:] == ["draft"]), ensure_ascii=False, indent=1))
+        try:
+            print(json.dumps(think(int(sys.argv[2]), Path(sys.argv[3]), draft=sys.argv[4:] == ["draft"]), ensure_ascii=False, indent=1))
+        except SystemExit as why:       # Claude didn't answer: the issue is told why, and the label comes off, so it can be put on again
+            said = str(why) if str(why).startswith("There is no money") else "Claude didn't answer. Try again in a little while"
+            print(why, file=sys.stderr)
+            (Path(sys.argv[3]) / "edits.json").write_text(json.dumps({**new(), "not": [said], "remove": ["write a draft"]}, ensure_ascii=False))
     elif sys.argv[1] == "labels":
         labels(sys.argv[2], json.loads((Path(sys.argv[3]) / "edits.json").read_text()))
     else:

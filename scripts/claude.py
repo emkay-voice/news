@@ -34,7 +34,10 @@ def post(url, body, **headers):
         with urllib.request.urlopen(ask, timeout=900) as answer:
             return json.loads(answer.read())
     except urllib.error.HTTPError as why:
-        raise SystemExit(f"{url.split('/v1/')[-1]} answered {why.code}: {why.read().decode()[:400]}")
+        said = why.read().decode()[:400]
+        if "credit balance" in said:
+            raise SystemExit("There is no money left on the account with Claude. Fill it up in the Claude Console, and try again")
+        raise SystemExit(f"{url.split('/v1/')[-1]} answered {why.code}: {said}")
 
 
 def sign_in():
