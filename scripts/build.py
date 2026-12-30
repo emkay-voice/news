@@ -353,7 +353,7 @@ def page(site, title, body, about="", path="", proof="", codes=()):
 <meta property="og:title" content="{escape(full)}"><meta property="og:description" content="{about}"><meta property="og:url" content="{site['url']}{own}"><meta property="og:image" content="{site['url']}icon.png">
 <link rel="alternate" type="application/rss+xml" title="{escape(site['title'])}" href="feed.xml"><link rel="stylesheet" href="style.css"></head><body>{proof}{menu(path, codes)}
 <main>{fresh(body)}</main>
-<footer class="band"><div class="in">{face("wink")}<div><h2>{t("That’s it from me!")}</h2><p>{t("Emkay Out Loud is written by AI from code and data, and read by a human before it comes out. Did we get something wrong, or do you have an idea? {tell}.", tell=f'<a href="{escape(site["tell"])}">{t("Tell us")}</a>')}</p>{machine(site, own)}<p><a href="archive.html">{t("Earlier issues")}</a> · <a href="feed.xml">RSS</a> · {links}</p></div></div></footer>
+<footer class="band"><div class="in">{face("wink")}<div><h2>{t("That’s it from me!")}</h2><p>{t("Emkay Out Loud is written by AI from code and data, and read by a human before it comes out. Did we get something wrong, or do you have an idea? {tell}.", tell=f'<a href="{escape(site["tell"])}">{t("Tell us")}</a>')}</p><p>{t("Emkay and everything around it is an early alpha. Most of it works, something new comes all the time, and now and then something changes or breaks.")}</p>{machine(site, own)}<p><a href="archive.html">{t("Earlier issues")}</a> · <a href="feed.xml">RSS</a> · {links}</p></div></div></footer>
 <script src="paper.js" defer></script></body></html>
 """
 
