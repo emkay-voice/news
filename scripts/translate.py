@@ -159,7 +159,7 @@ def translate(batch, code, know, ask, report):
         good |= round_of(left, " The last time these lost a link, a paragraph, a bold word, `code` or a {place}, or were left out. Keep all of them.")
     try:
         good |= polish(good, lang, know, ask, style)
-    except Exception as why:        # it can be used as it is
+    except (Exception, SystemExit) as why:        # it can be used as it is
         report.append(f"Not read once more by an editor ({why})")
     for b in batch:
         if b not in good:
@@ -178,7 +178,7 @@ def run(post, codes, out, ask=claude, look=None, root=ROOT, side_by_side=None):
         def work(ask):
             try:
                 known.update(translate(texts, code, know, ask, said))
-            except Exception as why:        # the others go on
+            except (Exception, SystemExit) as why:        # the others go on
                 said.append(f"{len(texts)} texts got no answer ({why}). Run it again to have them")
         return work
 
