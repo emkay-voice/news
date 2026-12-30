@@ -54,8 +54,11 @@ def skills(url):
 
 
 def ask(task, schema, style):
-    if task.startswith("Read"):
-        return {"texts": []}
+    if "places" in schema["properties"]:
+        return {"places": [{"n": int(n), "words": "asks", "why": "nobody says that"} for n, t in re.findall(r'<source id="(\d+)">\n(.*?)\n</source>', task, re.S) if "It asks" in t]}
+    if task.startswith("An editor"):
+        assert task.count(" notes") == 2        # the word in the task, and one text
+        return {"texts": [{"n": int(n), "text": t + "!"} for n, t in re.findall(r'<source id="(\d+) Dansk">\n(.*?)\n</source>', task, re.S)]}
     return {"texts": [{"n": int(n), "text": "DA " + t} for n, t in re.findall(r'<source id="(\d+)">\n(.*?)\n</source>', task, re.S)]}
 
 
@@ -72,7 +75,8 @@ def test_a_page_in_danish(tmp_path):
     page = (tmp_path / "site/this-issue.da.html").read_text()
     assert '<html lang="da">' in page and "DA Maths out loud" in page and "DA It asks, and you answer." in page
     assert "“Lær mig matematik.”" in page and "Skak" in page and "“spil skak”" in page        # the skill's own words
-    assert "The skill <code>ovos-skill-math-teacher</code> does it." in page and "DA The skill" not in page     # under the hood is in English
+    assert "DA The skill <code>ovos-skill-math-teacher</code> does it." in page
+    assert "DA It asks, and you answer.!" in page                                             # the editor's note was used
     assert "It works!" in page and "DA It works!" not in page                                 # what somebody said stays as it was
     assert "where=this-issue.da%20%28Dansk%29%2C%20story%201" in page       # not in the story's own issue, that is the English one
     assert "machine translated" in page and "not translated yet" not in page
@@ -98,6 +102,8 @@ def test_only_what_was_changed_is_translated_again(tmp_path):
 def test_a_lost_link_is_not_used(tmp_path):
     def careless(task, schema, style):
         got = ask(task, schema, style)
+        if "places" in got:
+            return got
         return {"texts": [{**t, "text": re.sub(r"\[(.*?)\]\(.*?\)", r"\1", t["text"])} for t in got["texts"]]}
     _, report = made(tmp_path, careless)
     assert any("Stays in English" in r and "Ask for maths" in r for r in report)
@@ -118,4 +124,4 @@ def test_a_translation_is_corrected_from_an_issue(tmp_path):
     assert (name, path, which) == ("this-issue.da", "translations/da.json", [])
     assert correct.holds(path, text, "DA It asks") and not correct.holds(path, text, '"It asks, and')
     new = json.loads(correct.swap(path, text, "It asks", 'Den "spørger"'))
-    assert new["It asks, and you answer."] == 'DA Den "spørger", and you answer.'
+    assert new["It asks, and you answer."] == 'DA Den "spørger", and you answer.!'

@@ -66,7 +66,7 @@ def own_words(skill, what, text):
 
 
 def walk(post):
-    """The issue with every text of it sent through t(), but not Under the hood, which stays in English."""
+    """The issue with every text of it sent through t()."""
     def told(text):
         found, inside = meta(text)
         first, more = layers(inside)
@@ -77,7 +77,7 @@ def walk(post):
             found["say"] = own_words(found.get("icon", ""), "say", found["say"])
         first = t(first)
         return first, "\n".join(f"{k}: {v}" for k, v in found.items() if v) + f"\n\n{first}\n\n" + "".join(
-            f"#### {name}\n\n{t(more[name]) if name == HOW else more[name]}\n\n" for name in (HOW, HOOD) if more.get(name))
+            f"#### {name}\n\n{t(more[name])}\n\n" for name in (HOW, HOOD) if more.get(name))
 
     top, *parts = re.split(r"^## ", post["body"], flags=re.M)
     out, cover = [], None
@@ -294,7 +294,6 @@ def content(post):
                 + "".join(f'<li><a href="#s{n}"><b>{n}</b><span>{inline(title)}<small>{escape(tag)}</small></span></a></li>' for n, title, tag in listed) + f"</ol><p>{t('And after the stories:')} "
                 + ", ".join(f'<a href="#{to}">{escape(name)}</a>' for to, name in more) + '.</p><p class="key">'
                 + t("Every story starts with what you can do. How it works and what is under the hood are folded away below it. They open on this page. A link with ↗ takes you somewhere else.")
-                + (" " + t("What is under the hood is in English.") if Speaking.code != "en" else "")
                 + f'</p><button type="button" id="all" data-shut="{t("Unfold everything")}" data-open="{t("Fold everything up")}" hidden>{t("Unfold everything")}</button></div></nav>')
     return (f'<header class="top"><div class="words"><div class="name">{face("happy", "live")}<div>Emkay Out Loud<small>{escape(small)}</small></div></div>'
             f'<div class="lead"><h1>{inline(post["title"])}</h1>{html(top)}<a class="btn" href="{escape(button[-1])}">{escape(t(button[0]))}</a><a href="#s1">{t("Read the story")}</a></div></div>'
