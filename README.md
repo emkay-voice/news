@@ -2,7 +2,7 @@
 
 **The news about [Emkay](https://emkay.ai)**, hosted by Emkay itself: what your voice assistant learned this month, and what to say to try it.
 
-> **In the making.** Nothing is printed yet; the writer is being tried out. The first issue is planned for 8 January 2027.
+> **In the making.** Nothing is printed yet; the writer is being tried out. The first issue is planned for 1 January 2027.
 > What we have decided, and what is left to do, is in [docs/decisions.md](https://github.com/emkay-voice/news/blob/main/docs/decisions.md).
 
 | Where is it? | |
