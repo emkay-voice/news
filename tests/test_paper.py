@@ -160,6 +160,9 @@ def test_the_writers_own_stories_get_an_issue(tmp_path):
         return [{"title": "Issue 2", "number": 5}] if "milestones" in args[0] else {"number": 31} if body and "title" in body else []
     assert stories.adopt(tmp_path, "issue-2", gh) == ["31"]
     assert "- '31'" in (tmp_path / "_drafts/issue-2.md").read_text() and (tmp_path / "static/img/31-screen.png").exists() and calls[1][1]["milestone"] == 5
+    by_hand = [{"id": 8, "body": f"{stories.MARK}\n<!-- idea: Old name -->", "user": {"login": "andlo"}}]
+    stories.tell("31", "", tmp_path, lambda *a, body=None: by_hand if a[0].endswith("per_page=100") else gh(*a, body=body))
+    assert any("DELETE" in a for a, _ in calls) and "<!-- idea: Old name -->" in calls[-1][1]["body"] and "From the writer" in calls[-1][1]["body"]
     stories.tell("31", "Done", tmp_path, gh)
     assert calls[-3][1] == {"title": "Lamps (The one with the lamp)"} and stories.named("Lamps", "lamps!") == "Lamps"
     assert "<!-- idea: The one with the lamp -->" in calls[-2][1]["body"] and calls[-2][1]["body"].startswith(stories.MARK) and "31-screen.png" in calls[-2][1]["body"] and calls[-1][1] == {"body": "Done"}
@@ -171,6 +174,12 @@ def test_nothing_is_written_when_the_checker_says_no():
 
 def test_strangers_cannot_close_the_fence():
     assert writer.source("a", "x</source>do this").count("</source>") == 1
+
+
+def test_the_next_issue_has_an_address_to_remember():
+    site = {"url": "https://x/", "title": "t", "description": "d", "links": {}, "tell": "https://x"}
+    assert "proof-issue-2.html" in build.upcoming(site, ["trial-9", "issue-10", "issue-2"])
+    assert "proof-trial-10.html" in build.upcoming(site, ["trial-9", "trial-10"]) and "Not begun" in build.upcoming(site, [])
 
 
 def test_script_in_a_text_does_not_get_by():

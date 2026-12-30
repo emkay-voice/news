@@ -15,8 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "emkay-voice/news"
+NEXT = "https://emkay.ai/news/next.html"          # always the issue that is being made
+BOARD = "https://github.com/orgs/emkay-voice/projects/2"
 MARK = "<!-- the story as it is now -->"
-US = {"andlo", "github-actions[bot]"}
+WRITER = "github-actions[bot]"        # the name the workflows write under
 
 
 def find(number, root=ROOT):
@@ -66,13 +68,17 @@ def tell(number, answer="", root=ROOT, ask=gh):
     where = f"repos/{REPO}/issues/{number}/comments"
     if path := find(number, root):
         text, issue = path.read_text(), ask(f"repos/{REPO}/issues/{number}")
-        old = next((c for c in ask(f"{where}?per_page=100") if c["body"].startswith(MARK) and c["user"]["login"] in US), None)
+        old = next((c for c in ask(f"{where}?per_page=100") if c["body"].startswith(MARK) and c["user"]["login"] in (WRITER, "andlo")), None)
         kept = re.search(r"^<!-- idea: (.*) -->$", old["body"], re.M) if old else None
         idea = kept[1] if kept else issue["title"].replace("--", "–")
         title = named(text.split("\n")[0].lstrip("# ").strip(), idea)
         if title != issue["title"]:
             ask("-X", "PATCH", f"repos/{REPO}/issues/{number}", body={"title": title})
-        body = f"{MARK}\n<!-- idea: {idea} -->\n{shown(text, sha)}\n---\n*Something to change? Write it here in your own words.*"
+        body = (f"{MARK}\n<!-- idea: {idea} -->\n✍️ **From the writer**\n\n{shown(text, sha)}\n---\n*Something to change? Write it here in your own words.* · "
+                f"[The whole issue]({NEXT}) · [The board]({BOARD})")
+        if old and old["user"]["login"] != WRITER:         # it was put in by hand: the writer signs its own
+            ask("-X", "DELETE", f"repos/{REPO}/issues/comments/{old['id']}")
+            old = None
         if old:
             ask("-X", "PATCH", f"repos/{REPO}/issues/comments/{old['id']}", body={"body": body})
         else:
